@@ -100,4 +100,32 @@ describe("safeNextPath", () => {
   ])("refuses to send people off-site via %s", (next) => {
     expect(safeNextPath(next)).toBe("/");
   });
+
+  // Browsers silently delete tabs and newlines from an address before
+  // reading it, so "/<tab>/evil.example" becomes "//evil.example": another
+  // site. These passed the old "starts with one slash" check (R102, E88).
+  it.each([
+    ["a tab", "/\t/evil.example"],
+    ["a newline", "/\n/evil.example"],
+    ["a carriage return", "/\r/evil.example"],
+    ["a tab before a backslash", "/\t\\evil.example"],
+    ["a tab at the start", "\t//evil.example"],
+    ["a null character", "/\u0000/evil.example"],
+    ["a delete character", "/\u007f/evil.example"],
+    ["a control character inside an ordinary path", "/film/\t603"],
+  ])("refuses an address containing %s", (_what, next) => {
+    expect(safeNextPath(next)).toBe("/");
+  });
+
+  it("keeps the query string and the part after # exactly", () => {
+    expect(safeNextPath("/film/603?from=friends#reviews")).toBe(
+      "/film/603?from=friends#reviews",
+    );
+  });
+
+  it("keeps a path the browser would tidy, in its tidied form", () => {
+    // "/a/../film/603" is read by every browser as "/film/603"; we send
+    // exactly what the browser would have gone to.
+    expect(safeNextPath("/a/../film/603")).toBe("/film/603");
+  });
 });

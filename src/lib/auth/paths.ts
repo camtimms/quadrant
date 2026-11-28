@@ -58,12 +58,35 @@ export function isApiPath(pathname: string): boolean {
  * can write anything there. Without a check, a link to OUR sign-in page could
  * bounce a member to a look-alike site afterwards (an "open redirect"). So
  * only a plain path within this site is accepted; anything else becomes "/".
+ *
+ * Rather than listing bad patterns (which is how a tab once slipped past:
+ * browsers delete tabs and newlines, so "/<tab>/evil.example" turns into
+ * "//evil.example"), we ask the same URL parser the browser uses where the
+ * address actually leads, and keep it only if that is still this site.
  */
 export function safeNextPath(next: string | null | undefined): string {
   if (!next) return "/";
-  // Must start with exactly one "/". Browsers read "//evil.example" and
-  // "/\evil.example" as another site.
-  const startsWithOneSlash =
-    next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\");
-  return startsWithOneSlash ? next : "/";
+  // Must start with "/": a relative "film/603" or "evil.example" is refused.
+  if (!next.startsWith("/")) return "/";
+  // No control characters at all (tab, newline, null, delete...). No real
+  // page address in this app contains one, so refusing is simplest.
+  if (CONTROL_CHARACTER.test(next)) return "/";
+
+  // Resolve against a made-up origin. If the result is on a different
+  // origin, the browser would have left our site ("//evil.example",
+  // "/\evil.example" and friends all end up here).
+  const base = "https://this-site.invalid";
+  let url: URL;
+  try {
+    url = new URL(next, base);
+  } catch {
+    return "/";
+  }
+  if (url.origin !== base) return "/";
+  // Return the parsed form, so we send exactly what the browser would read.
+  return url.pathname + url.search + url.hash;
 }
+
+// U+0000–U+001F and U+007F. Written as escapes so the file holds no
+// invisible characters.
+const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
