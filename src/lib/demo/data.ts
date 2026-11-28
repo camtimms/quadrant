@@ -265,31 +265,36 @@ export const DEMO_RATINGS: readonly DemoRating[] = [
 ];
 
 /**
+ * How many likes each demo review gets, taken in turn down the list of
+ * reviews and repeating: a mix of none, one, a few, and favourites liked by
+ * all five other demo members (T43a, the owner's request: "varying
+ * amounts"). A fixed pattern rather than random numbers, so the demo looks
+ * the same every time it is added and the tests can rely on it.
+ */
+const LIKES_PATTERN = [3, 1, 5, 0, 2, 4, 1, 2, 0, 3, 5, 1];
+
+/**
  * Likes, as [who likes, whose review, which film]. Only on demo members'
  * reviews: the demo never puts words or likes in real members' mouths.
+ * Never the reviewer's own (allowed in the app, R71, but it would look odd
+ * in an example). Who likes is rotated so every demo member hands out some.
  */
-export const DEMO_LIKES: readonly (readonly [string, string, DemoFilm])[] = [
-  ["marcus", "priya", "inception"],
-  ["jess", "priya", "inception"],
-  ["dan", "priya", "inception"],
-  ["ellie", "marcus", "titanic"],
-  ["tom", "marcus", "titanic"],
-  ["priya", "ellie", "titanic"],
-  ["jess", "ellie", "barbie"],
-  ["dan", "ellie", "barbie"],
-  ["priya", "ellie", "barbie"],
-  ["marcus", "tom", "barbie"],
-  ["ellie", "priya", "paddington2"],
-  ["dan", "priya", "paddington2"],
-  ["jess", "marcus", "commando"],
-  ["dan", "marcus", "commando"],
-  ["marcus", "tom", "theRoom"],
-  ["jess", "tom", "theRoom"],
-  ["ellie", "jess", "cats"],
-  ["priya", "jess", "parasite"],
-  ["tom", "dan", "dieHard"],
-  ["marcus", "dan", "dieHard"],
-  ["dan", "ellie", "dieHard"],
-  ["priya", "jess", "eeaao"],
-  ["tom", "ellie", "laLaLand"],
-];
+export const DEMO_LIKES: readonly (readonly [string, string, DemoFilm])[] =
+  DEMO_RATINGS.filter((rating) => rating.review).flatMap((rating, index) => {
+    const others = DEMO_MEMBERS.map((member) => member.slug).filter(
+      (slug) => slug !== rating.member,
+    );
+    const count = Math.min(
+      LIKES_PATTERN[index % LIKES_PATTERN.length],
+      others.length,
+    );
+    return Array.from(
+      { length: count },
+      (_, k) =>
+        [
+          others[(index + k) % others.length],
+          rating.member,
+          rating.film,
+        ] as const,
+    );
+  });

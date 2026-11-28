@@ -852,6 +852,18 @@ later); an installed web app is in scope; a store-listed native app stays out.
 | E94 | A member's session ran out while offline | The offline copy still shows (it is their own phone); on return they are asked to sign in, as today |
 | E95 | Reduced motion is on | No movement; changes happen at once (R110) |
 
+### Additions from the owner, 2026-11-28 (after trying the live site)
+
+- **R113** — WHEN a feed entry is shown on Friends' films (R78), THE SYSTEM SHALL show the same "Film page" button as a film list row (R55), on every entry, with or without a review. _(The feed was designed with only the poster and title as links, so the button was missing there; task T29h.)_
+- **R114** — _(planned, with R110's animations)_ WHEN a member swipes left or right across a signed-in page, THE SYSTEM SHALL move to the next or previous of My films, Friends' films and Search (the header's order), the new page sliding in from the side swiped towards. A swipe that starts on the chart, a slider, the picture cropper or anything that scrolls sideways SHALL keep doing what it does now. With reduced motion the page changes without sliding (E95). ⚑ Swiping past the last page does nothing (it does not wrap round).
+
+| #   | Situation | Proposed behaviour |
+| --- | --------- | ------------------ |
+| E96 | A swipe on a film page, a member's page or Settings (not in the header's three) | Nothing: swiping only moves between the header's three pages (R114) |
+| E97 | A mostly vertical drag (scrolling) | Scrolls as now; only a clearly sideways swipe changes page |
+
+Demo data (task T43a, no requirement: tooling, like T43): demo members like each other's reviews in varying amounts, from none to all five other demo members.
+
 ### Open questions, and what I will assume without an answer
 
 - **Q22** Push notifications (R112): which events? _Assumed: none built until you decide; the PWA work leaves room for them._

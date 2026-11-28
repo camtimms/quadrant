@@ -44,11 +44,20 @@ const show = (entries: FeedEntry[], more = false) =>
   );
 
 describe("RecentRatings", () => {
+  // T29h (R78a): every entry has the same "Film page" button as a film
+  // list row, whether or not it has a review.
+  it("gives every entry a Film page button", () => {
+    show([entry(), entry({ ratingId: 42, reviewStart: "" })]);
+    const buttons = screen.getAllByRole("link", { name: "Film page for Heat" });
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].getAttribute("href")).toBe("/film/949");
+  });
+
   it("shows who rated which film, their scores and placement", () => {
     show([entry()]);
     const item = within(screen.getByRole("listitem"));
     expect(item.getByRole("link", { name: "Sam" })).toBeTruthy();
-    expect(item.getByRole("link", { name: /Heat/ }).getAttribute("href")).toBe(
+    expect(item.getByRole("link", { name: /^Heat/ }).getAttribute("href")).toBe(
       "/film/949",
     );
     expect(item.getByText("1995")).toBeTruthy();
@@ -89,7 +98,8 @@ describe("RecentRatings", () => {
       .getAllByRole("listitem")
       .map(
         (item) =>
-          within(item).getByRole("link", { name: /Alien|Heat/ }).textContent,
+          within(item).getByRole("link", { name: /^(Alien|Heat)$/ })
+            .textContent,
       );
     expect(films[0]).toContain("Alien");
     expect(films[1]).toContain("Heat");

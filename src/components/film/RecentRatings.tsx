@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
+import { FilmPageButton } from "@/components/film/FilmPageButton";
 import { LikeButton } from "@/components/film/LikeButton";
 import { MemberName } from "@/components/film/MemberName";
 import { PosterImage } from "@/components/film/PosterImage";
@@ -87,12 +88,18 @@ export function RecentRatings({ entries, more, moreHref, viewer }: Props) {
                     : null}
                 </p>
                 {entry.reviewStart ? (
-                  <>
-                    {/* At most three lines; the whole review is on the
-                        film page. */}
-                    <p className="line-clamp-3 text-sm break-words">
-                      {entry.reviewStart}
-                    </p>
+                  // At most three lines; the whole review is on the film
+                  // page.
+                  <p className="line-clamp-3 text-sm break-words">
+                    {entry.reviewStart}
+                  </p>
+                ) : null}
+                {/* The entry's buttons in one row (T29h): the same "Film
+                    page" button as a film list row, on every entry, and
+                    the like button only where there is a review to like
+                    (R69). */}
+                <div className="flex flex-wrap items-start gap-2">
+                  {entry.reviewStart ? (
                     <LikeButton
                       ratingId={entry.ratingId}
                       reviewerName={entry.displayName}
@@ -100,8 +107,9 @@ export function RecentRatings({ entries, more, moreHref, viewer }: Props) {
                       viewer={viewer}
                       likes={entry.likes}
                     />
-                  </>
-                ) : null}
+                  ) : null}
+                  <FilmPageButton tmdbId={entry.tmdbId} title={entry.title} />
+                </div>
               </div>
             </li>
           );

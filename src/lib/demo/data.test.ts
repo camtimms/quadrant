@@ -107,6 +107,41 @@ describe("demo ratings", () => {
 });
 
 describe("demo likes", () => {
+  const likesPerReview = () => {
+    const counts = new Map<string, number>();
+    for (const rating of DEMO_RATINGS.filter((rating) => rating.review)) {
+      counts.set(`${rating.member}/${rating.film}`, 0);
+    }
+    for (const [, author, film] of DEMO_LIKES) {
+      const key = `${author}/${film}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return [...counts.values()];
+  };
+
+  // T43a (owner's request 2026-11-28): demo members like each other's
+  // reviews in varying amounts, so the feed and film pages show the range:
+  // none, one, a few, and a favourite liked by everyone else.
+  it("vary from none to every other demo member", () => {
+    const counts = likesPerReview();
+    expect(counts).toContain(0);
+    expect(counts).toContain(1);
+    expect(Math.max(...counts)).toBe(DEMO_MEMBERS.length - 1);
+    expect(new Set(counts).size).toBeGreaterThanOrEqual(5);
+  });
+
+  it("mostly land: well over half the demo reviews have a like", () => {
+    const counts = likesPerReview();
+    const liked = counts.filter((count) => count > 0).length;
+    expect(liked / counts.length).toBeGreaterThan(0.6);
+  });
+
+  it("never come from the reviewer themselves", () => {
+    for (const [liker, author] of DEMO_LIKES) {
+      expect(liker).not.toBe(author);
+    }
+  });
+
   // R69: only a written review can be liked; one like per member.
   it("are on demo reviews that exist, each given once", () => {
     const seen = new Set<string>();
