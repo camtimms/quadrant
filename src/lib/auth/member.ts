@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { googlePictureFrom } from "@/lib/picture";
 import { createClient } from "@/lib/supabase/server";
+import { timed } from "@/lib/timing";
 import {
   suggestDisplayName,
   type PictureChoice,
@@ -46,12 +47,15 @@ export const getCurrentMember = cache(
     const supabase = await createClient();
 
     // getClaims() verifies the session token's signature (see proxy.ts).
-    const { data: claimsData } = await supabase.auth.getClaims();
+    const { data: claimsData } = await timed("member.claims", () =>
+      supabase.auth.getClaims(),
+    );
     const claims = claimsData?.claims;
     if (!claims) return null;
 
-    const { data: isMember, error: memberError } = await supabase.rpc(
-      "is_current_user_member",
+    const { data: isMember, error: memberError } = await timed(
+      "member.isMember",
+      () => supabase.rpc("is_current_user_member"),
     );
     // A failed check is not the same as "not a member". Throwing shows the
     // error page rather than wrongly signing a real member out.
@@ -65,11 +69,15 @@ export const getCurrentMember = cache(
     if (isMember) {
       // maybeSingle(): one row or none, and "none" is not an error. A member
       // who has just signed in for the first time has no profile yet.
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("display_name, picture_source, picture_version")
-        .eq("id", claims.sub)
-        .maybeSingle();
+      const { data: profile, error: profileError } = await timed(
+        "member.profile",
+        () =>
+          supabase
+            .from("profiles")
+            .select("display_name, picture_source, picture_version")
+            .eq("id", claims.sub)
+            .maybeSingle(),
+      );
       if (profileError) {
         throw new Error("Could not load your profile.", {
           cause: profileError,

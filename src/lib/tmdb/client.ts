@@ -3,6 +3,7 @@
 import "server-only";
 
 import { getServerEnv } from "@/lib/env.server";
+import { timed } from "@/lib/timing";
 import {
   parseMovie,
   parseSearchResponse,
@@ -51,16 +52,20 @@ async function tmdbGet(
   const url = `${API_BASE_URL}${path}${query ? `?${query}` : ""}`;
 
   try {
-    const response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${getServerEnv().TMDB_API_READ_ACCESS_TOKEN}`,
-        Accept: "application/json",
-      },
-      // Cancels the request after the timeout; fetch then rejects.
-      signal: AbortSignal.timeout(TMDB_TIMEOUT_MS),
-      // Search results are never stored (design section 4.2).
-      cache: "no-store",
-    });
+    // The label is the path only: never the query (it holds what was
+    // searched for) and never the token.
+    const response = await timed(`tmdb ${path}`, () =>
+      fetch(url, {
+        headers: {
+          Authorization: `Bearer ${getServerEnv().TMDB_API_READ_ACCESS_TOKEN}`,
+          Accept: "application/json",
+        },
+        // Cancels the request after the timeout; fetch then rejects.
+        signal: AbortSignal.timeout(TMDB_TIMEOUT_MS),
+        // Search results are never stored (design section 4.2).
+        cache: "no-store",
+      }),
+    );
     return { status: response.status, body: await response.json() };
   } catch (cause) {
     // Network failure, timeout, or a body that is not JSON. The message says

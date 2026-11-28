@@ -3,6 +3,7 @@ import "server-only";
 
 import type { ListFilm } from "@/components/film/FilmList";
 import { createClient } from "@/lib/supabase/server";
+import { timed } from "@/lib/timing";
 
 /**
  * Every film one member has rated, with their scores: the data behind the
@@ -21,15 +22,17 @@ import { createClient } from "@/lib/supabase/server";
 export async function loadMemberFilms(userId: string): Promise<ListFilm[]> {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("ratings")
-    .select(
-      "quality, enjoyment, created_at, updated_at, titles (tmdb_id, title, release_year, poster_path)",
-    )
-    .eq("user_id", userId)
-    // Only the member's current opinion of each film. Older viewings (when
-    // the rewatch log exists, NFR19) are not part of the chart.
-    .eq("is_current", true);
+  const { data, error } = await timed("myFilms.ratings", () =>
+    supabase
+      .from("ratings")
+      .select(
+        "quality, enjoyment, created_at, updated_at, titles (tmdb_id, title, release_year, poster_path)",
+      )
+      .eq("user_id", userId)
+      // Only the member's current opinion of each film. Older viewings (when
+      // the rewatch log exists, NFR19) are not part of the chart.
+      .eq("is_current", true),
+  );
 
   if (error) {
     throw new Error("Could not load the films.", { cause: error });

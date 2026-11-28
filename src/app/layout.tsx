@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { NO_INDEX, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
@@ -45,6 +46,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             (NFR18). Pages use "flex-1" to fill the height, which keeps this
             at the bottom of the screen even when a page is short. */}
         <Footer />
+        {/* Real page-load timings from members' phones, shown in Vercel's
+            dashboard (NFR27, T52). It sends no cookies and nothing that
+            names a member; it does nothing until Speed Insights is turned
+            on for the project in Vercel. */}
+        <SpeedInsights />
       </body>
     </html>
   );

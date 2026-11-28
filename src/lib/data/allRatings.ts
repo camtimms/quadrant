@@ -6,6 +6,7 @@ import { RATING_AUTHOR, REVIEW_LIKERS, toLikers } from "@/lib/data/embeds";
 import type { RatingRow } from "@/lib/data/groupFilms";
 import { fetchAllPages } from "@/lib/data/paging";
 import { createClient } from "@/lib/supabase/server";
+import { timed } from "@/lib/timing";
 
 /**
  * The columns the Friends' films page needs from each rating: whose it is,
@@ -44,18 +45,20 @@ export async function loadAllRatings(): Promise<RatingRow[]> {
   const supabase = await createClient();
 
   const rows = await fetchAllPages((from, to) =>
-    supabase
-      .from("ratings")
-      // count: "exact" asks the database to also say how many rows match
-      // in total, which tells the paging when it has them all.
-      .select(ALL_RATINGS_SELECT, { count: "exact" })
-      .eq("is_current", true)
-      // Pages only fit together if every request sees the rows in the same
-      // order. Without an ORDER BY a database may return rows in any order
-      // it likes, and a row could then appear on two pages or on none. The
-      // id never changes and is never repeated, so it is a safe order.
-      .order("id")
-      .range(from, to),
+    timed(`allRatings.page ${from}`, () =>
+      supabase
+        .from("ratings")
+        // count: "exact" asks the database to also say how many rows match
+        // in total, which tells the paging when it has them all.
+        .select(ALL_RATINGS_SELECT, { count: "exact" })
+        .eq("is_current", true)
+        // Pages only fit together if every request sees the rows in the same
+        // order. Without an ORDER BY a database may return rows in any order
+        // it likes, and a row could then appear on two pages or on none. The
+        // id never changes and is never repeated, so it is a safe order.
+        .order("id")
+        .range(from, to),
+    ),
   );
 
   return rows.map((row) => ({

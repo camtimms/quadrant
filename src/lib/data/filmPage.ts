@@ -7,6 +7,7 @@ import { RATING_AUTHOR, REVIEW_LIKERS, toLikers } from "@/lib/data/embeds";
 import type { MemberRating } from "@/components/film/RatingCards";
 import type { EarlierViewing } from "@/components/rating/EarlierViewings";
 import { createClient } from "@/lib/supabase/server";
+import { timed } from "@/lib/timing";
 import { getMovie, TmdbUnavailableError } from "@/lib/tmdb/client";
 import type { TmdbFilm } from "@/lib/tmdb/schema";
 import { ensureTitle, isStale } from "@/lib/titles/ensureTitle";
@@ -71,12 +72,14 @@ export async function loadFilmPage(
   // The member's own client: row-level security applies to both reads.
   const supabase = await createClient();
 
-  const { data: stored, error: titleError } = await supabase
-    .from("titles")
-    .select()
-    .eq("media_type", "movie")
-    .eq("tmdb_id", tmdbId)
-    .maybeSingle();
+  const { data: stored, error: titleError } = await timed("film.title", () =>
+    supabase
+      .from("titles")
+      .select()
+      .eq("media_type", "movie")
+      .eq("tmdb_id", tmdbId)
+      .maybeSingle(),
+  );
   if (titleError) {
     throw new Error("Could not load the film.", { cause: titleError });
   }
@@ -120,13 +123,15 @@ export async function loadFilmPage(
   // the member's name and picture address inside each row, so the cards
   // need no second query (R61). REVIEW_LIKERS adds who liked each review,
   // with their names, in the same query (R70); `id` is what a like points at.
-  const { data: rows, error: ratingsError } = await supabase
-    .from("ratings")
-    .select(
-      `id, user_id, quality, enjoyment, review, updated_at, watch_number, ${RATING_AUTHOR}, ${REVIEW_LIKERS}` as const,
-    )
-    .eq("title_id", title.id)
-    .eq("is_current", true);
+  const { data: rows, error: ratingsError } = await timed("film.ratings", () =>
+    supabase
+      .from("ratings")
+      .select(
+        `id, user_id, quality, enjoyment, review, updated_at, watch_number, ${RATING_AUTHOR}, ${REVIEW_LIKERS}` as const,
+      )
+      .eq("title_id", title.id)
+      .eq("is_current", true),
+  );
   if (ratingsError) {
     throw new Error("Could not load the ratings.", { cause: ratingsError });
   }
@@ -175,13 +180,17 @@ export async function loadFilmPage(
   // second query.
   let earlierViewings: EarlierViewing[] = [];
   if (myRow && myRow.watch_number > 1) {
-    const { data: earlier, error: earlierError } = await supabase
-      .from("ratings")
-      .select("created_at, quality, enjoyment, review")
-      .eq("user_id", userId)
-      .eq("title_id", title.id)
-      .eq("is_current", false)
-      .order("created_at", { ascending: false });
+    const { data: earlier, error: earlierError } = await timed(
+      "film.earlierViewings",
+      () =>
+        supabase
+          .from("ratings")
+          .select("created_at, quality, enjoyment, review")
+          .eq("user_id", userId)
+          .eq("title_id", title.id)
+          .eq("is_current", false)
+          .order("created_at", { ascending: false }),
+    );
     if (earlierError) {
       throw new Error("Could not load your earlier viewings.", {
         cause: earlierError,

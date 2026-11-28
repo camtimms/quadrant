@@ -2,6 +2,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { timed } from "@/lib/timing";
 
 /**
  * The display name of the member with this id, or null if there is no such
@@ -18,11 +19,13 @@ export async function loadMemberName(memberId: string): Promise<string | null> {
   const supabase = await createClient();
 
   // maybeSingle(): one row or none, and "none" is not an error.
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("display_name")
-    .eq("id", memberId)
-    .maybeSingle();
+  const { data, error } = await timed("memberPage.name", () =>
+    supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", memberId)
+      .maybeSingle(),
+  );
 
   if (error) {
     throw new Error("Could not load the member.", { cause: error });

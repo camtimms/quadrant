@@ -2414,14 +2414,16 @@ and use a golden butter accent `#efd15e` with the ink edge (ink on it
 
 ### 29.3 Speed (NFR27, NFR28, R108, R109)
 
-1. **Measure:** `src/lib/timing.ts` — `timed(label, fn)` records how long
-   each awaited call took, and logs one line per request on the server
-   (`[timing] /film/603 member=41ms film=63ms ratings=58ms total=170ms`) when
-   `QUADRANT_TIMING=1`. Plus Vercel Speed Insights (`@vercel/speed-insights`,
-   one component in the root layout) for real phones. Results go in
-   DECISIONS. Rejected: a `Server-Timing` header, because Server Components
-   cannot set response headers.
-2. **One member call:** a security-definer SQL function
+1. **Measure:** `src/lib/timing.ts` — `timed(label, call)` logs one line
+   per measured call (`[timing] film.ratings 58ms`) when
+   `QUADRANT_TIMING=1`; Vercel groups the lines by request. (Changed in
+   T52 from "one line per request": one line per call needs no
+   per-request bookkeeping and reads the same in Vercel's logs.) Plus
+   Vercel Speed Insights (`@vercel/speed-insights`, one component in the
+   root layout) for real phones. Results go in DECISIONS. Rejected: a
+   `Server-Timing` header, because Server Components cannot set response
+   headers.
+   2. **One member call:** a security-definer SQL function
    `current_member()` returning `(is_member, display_name, picture…)` for
    `auth.uid()` in one round trip, replacing `is_current_user_member` + the
    `profiles` select in `src/lib/auth/member.ts`. Pages start their own
