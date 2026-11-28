@@ -9,12 +9,12 @@
   /* The browser's own controls (scroll bars, the slider's track, the tick
      box) follow this, so they switch with the mode too. */
   color-scheme: light;
-  --page: #f8efcc;
-  --card: #fffaea;
-  --well: #efe4b8;
+  --page: #fafaf7;
+  --card: #ffffff;
+  --well: #efefe8;
   --ink: #1d1a0a;
-  --ink-muted: #5f5730;
-  --edge: #857a45;
+  --ink-muted: #5c5c52;
+  --edge: #8a8a7e;
   --accent: #f5e400;
   --on-accent: #1d1a0a;
   --accent-outline: #1d1a0a;
@@ -24,7 +24,7 @@
   --q-tr: #e4f4e9;
   --q-tl: #fbe9f1;
   --q-br: #e6eefb;
-  --q-bl: #efeee6;
+  --q-bl: #f1f1ec;
   --q-tr-ink: #27500a;
   --q-tl-ink: #72243e;
   --q-br-ink: #0c447c;

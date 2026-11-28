@@ -46,21 +46,24 @@ export const TOKEN_NAMES = [
 export type TokenName = (typeof TOKEN_NAMES)[number];
 
 /**
- * Every value. "Sunshine" in light mode: yellow fills and near-black text
- * on a butter-yellow page with soft cream cards ("Butter", T32e: the cards
- * were white, which the owner found too hard against the page). Dark mode:
- * near-black with the same yellow. The friend
- * colours are a darker set in light mode and a lighter set in dark mode,
- * so each stays readable as text in both.
+ * Every value. Light mode: the logo's yellow and near-black on an
+ * off-white page with white cards and warm greys (T58, "option 3"). The
+ * page used to be butter yellow with cream cards (T32e), but the logo's
+ * saturated yellow clashed with it, so the page now steps back and the
+ * yellow is the one strong colour, as the logo is on white paper. Yellow
+ * on white is still faint (1.3 : 1), so yellow shapes keep their ink edge
+ * (accent-outline, R103). Dark mode: near-black with the same yellow.
+ * The friend colours are a darker set in light mode and a lighter set in
+ * dark mode, so each stays readable as text in both.
  */
 export const THEME: Record<Mode, Record<TokenName, string>> = {
   light: {
-    page: "#f8efcc",
-    card: "#fffaea",
-    well: "#efe4b8",
+    page: "#fafaf7",
+    card: "#ffffff",
+    well: "#efefe8",
     ink: "#1d1a0a",
-    "ink-muted": "#5f5730",
-    edge: "#857a45",
+    "ink-muted": "#5c5c52",
+    edge: "#8a8a7e",
     accent: "#f5e400",
     "on-accent": "#1d1a0a",
     "accent-outline": "#1d1a0a",
@@ -70,7 +73,7 @@ export const THEME: Record<Mode, Record<TokenName, string>> = {
     "q-tr": "#e4f4e9",
     "q-tl": "#fbe9f1",
     "q-br": "#e6eefb",
-    "q-bl": "#efeee6",
+    "q-bl": "#f1f1ec",
     "q-tr-ink": "#27500a",
     "q-tl-ink": "#72243e",
     "q-br-ink": "#0c447c",

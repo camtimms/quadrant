@@ -49,7 +49,7 @@ describe("shared styles", () => {
     }
   });
 
-  // NFR24, NFR14: in light mode yellow is barely visible on cream, so
+  // NFR24, NFR14: in light mode yellow is barely visible on the light page, so
   // something marked only by yellow also gets the dark outline.
   it("outlines the current page's pill", () => {
     expect(styles.pillCurrent).toContain("ring-accent-outline");

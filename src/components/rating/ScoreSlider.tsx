@@ -115,7 +115,7 @@ export function ScoreSlider({
         aria-invalid={invalid ? true : undefined}
         // h-11 gives a finger-sized target on a phone; accent-color tints
         // the browser's own slider to match the text colour.
-        // accent-color tints the browser's own slider: dark ink on cream, the
+        // accent-color tints the browser's own slider: dark ink on the light page, the
         // yellow on black, so the thumb can be seen in either mode (17.4).
         // While unset, the handle is see-through (both browser families'
         // own names for it), so nothing suggests a score was chosen.

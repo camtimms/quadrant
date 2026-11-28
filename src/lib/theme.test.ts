@@ -90,7 +90,7 @@ describe("the theme's colours", () => {
   });
 
   // Light mode needs a dark outline around yellow, which is barely visible
-  // on cream; dark mode needs none.
+  // on the light page; dark mode needs none.
   it("outlines yellow only in light mode", () => {
     expect(THEME.light["accent-outline"]).toBe(THEME.light.ink);
     expect(THEME.dark["accent-outline"]).toBe("transparent");

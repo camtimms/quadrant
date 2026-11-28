@@ -16,7 +16,7 @@
 
 /**
  * The keyboard focus ring (NFR12): a 2 px outline just outside the
- * element, in the theme's focus colour (near-black on cream, yellow on
+ * element, in the theme's focus colour (near-black on the light page, yellow on
  * black). focus-visible shows it for the keyboard, not for a tap.
  */
 export const focusRing =
@@ -51,7 +51,7 @@ export const pillSmall = `inline-flex items-center justify-center gap-1 rounded-
 
 /**
  * The chosen pill: the current page, the chosen filter. Yellow with dark
- * text, bold, and outlined in light mode, where yellow on cream is too
+ * text, bold, and outlined in light mode, where yellow on the light page is too
  * faint to be the only sign (NFR14).
  */
 export const pillCurrent = `inline-flex items-center justify-center gap-1 rounded-full bg-accent px-3 py-1.5 font-semibold text-on-accent ring-1 ring-accent-outline ${pressed} ${focusRing}`;

@@ -2401,11 +2401,16 @@ Step 1 (option C): `buttonMain` gains `ring-1 ring-accent-outline`, as
 `pillCurrent` and the pressed like already have; in dark mode the outline
 token is transparent, so nothing changes there. The pairs "accent outline on
 page/card" go into `EDGE_PAIRS` in `src/lib/theme.ts` so `theme.test.ts`
-guards them. Step 2 (option A, after the owner's choice): light-mode tokens
-only, `--accent: #1d1a0a`, `--on-accent: #f5e400`, `--accent-outline:
-transparent`; the slider's `accent-ink` is unaffected. The chart's own dot
-then shows ink with yellow lettering; the owner sees it on a preview deploy
-first. Options shown to the owner: https://claude.ai/artifact/7H5sbStfrv5Wwpb3H1dneq.
+guards them (they were already there). Step 2 ("option 3", the owner's
+choice on 2026-11-28, replacing the planned option A): the yellow stays
+`#f5e400`; light mode's surfaces become neutral so the yellow is the only
+saturated colour, as the logo is on white. Light tokens: `page #fafaf7`,
+`card #ffffff`, `well #efefe8`, `ink-muted #5c5c52`, `edge #8a8a7e`,
+`q-bl #f1f1ec`; everything else unchanged, and the ink edges from step 1
+stay (yellow on white is still 1.3 : 1). `theme.test.ts` measures every
+pair as before. Runner-up, kept for reference ("option 2"): keep the sand
+and use a golden butter accent `#efd15e` with the ink edge (ink on it
+11.6 : 1). Options shown to the owner: https://claude.ai/artifact/7H5sbStfrv5Wwpb3H1dneq.
 
 ### 29.3 Speed (NFR27, NFR28, R108, R109)
 
