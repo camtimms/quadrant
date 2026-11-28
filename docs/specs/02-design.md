@@ -2406,7 +2406,7 @@ choice on 2026-11-28, replacing the planned option A): the yellow stays
 `#f5e400`; light mode's surfaces become neutral so the yellow is the only
 saturated colour, as the logo is on white. Light tokens: `page #fafaf7`,
 `card #ffffff`, `well #efefe8`, `ink-muted #5c5c52`, `edge #8a8a7e`,
-`q-bl #f1f1ec`; everything else unchanged, and the ink edges from step 1
+and brighter quarter tints to match (owner's request the same day: the old ones looked washed out on white) `q-tr #c6f0d1`, `q-tl #fbcfe0`, `q-br #cadcfb`, `q-bl #e8e8de`; everything else unchanged, and the ink edges from step 1
 stay (yellow on white is still 1.3 : 1). `theme.test.ts` measures every
 pair as before. Runner-up, kept for reference ("option 2"): keep the sand
 and use a golden butter accent `#efd15e` with the ink edge (ink on it
