@@ -5,6 +5,10 @@ Status: **APPROVED** (amended version, 2026-11-14) — §7 and
 inner bands fill the rest of each quarter), following requirements v4.
 Implements: `01-requirements.md` (approved v2)
 
+**Section 29 (the design for requirements v22, after 1.0) was written on
+2026-11-28 from the owner's answers, with the work started at the owner's
+request; technical choices are recorded in DECISIONS.**
+
 **Section 16 (the design for requirements v6) was approved by the owner on
 2026-11-15.**
 
@@ -313,7 +317,7 @@ Confirmed from TMDB's API reference:
 
 ### 4.2 What we store vs fetch live
 
-- **Search results are never stored.** They are fetched live and shown.
+- **Search results are never stored** in the database. They are fetched live and shown. _(v22, R109: the same search may be answered from the server's cache for up to an hour; see 29.3.)_
 - **A film is stored the first time anyone rates it** (R14). The server action
   receives only the TMDB id from the browser, fetches the details from TMDB
   itself, and writes the `titles` row. The browser is never trusted to say what
@@ -2371,3 +2375,154 @@ _Satisfies: R98–R101, E84–E87, NFR12–NFR15_
   summary, plain under five); the switch also switching the table and
   showing what it is given between; the end-to-end disagreement test
   pressing "From me" and finding the jump links.
+
+## 29. v22 design: after 1.0
+
+_Satisfies: R102–R112, NFR27–NFR31, E88–E95. Background and sources:
+`docs/research/post-1.0-options.md`. Facts not yet checked against real
+docs or calls are listed as V10–V14 in 29.9 and are checked by the first
+task that relies on them._
+
+### 29.1 Sign-in destination (R102, E88)
+
+`safeNextPath(next)` keeps its signature. New rule: reject any character
+below U+0020 or U+007F (tab, newline and the rest) outright, then resolve
+`new URL(next, "https://placeholder.invalid")` (the WHATWG parser browsers
+and Next.js use) and accept only if its origin is that placeholder's; return
+`pathname + search + hash` of the parsed URL, so what we redirect to is
+exactly what the browser would have read. Rejected alternative: adding
+`/\t` to the list of bad starts, since a list of bad patterns is how the bug
+got in. Every caller (`auth.ts`, `login/page.tsx`, `auth/callback/route.ts`,
+`rating.ts`) benefits without change.
+
+### 29.2 Light-mode accent (R103)
+
+Step 1 (option C): `buttonMain` gains `ring-1 ring-accent-outline`, as
+`pillCurrent` and the pressed like already have; in dark mode the outline
+token is transparent, so nothing changes there. The pairs "accent outline on
+page/card" go into `EDGE_PAIRS` in `src/lib/theme.ts` so `theme.test.ts`
+guards them. Step 2 (option A, after the owner's choice): light-mode tokens
+only, `--accent: #1d1a0a`, `--on-accent: #f5e400`, `--accent-outline:
+transparent`; the slider's `accent-ink` is unaffected. The chart's own dot
+then shows ink with yellow lettering; the owner sees it on a preview deploy
+first. Options shown to the owner: https://claude.ai/artifact/7H5sbStfrv5Wwpb3H1dneq.
+
+### 29.3 Speed (NFR27, NFR28, R108, R109)
+
+1. **Measure:** `src/lib/timing.ts` — `timed(label, fn)` records how long
+   each awaited call took, and logs one line per request on the server
+   (`[timing] /film/603 member=41ms film=63ms ratings=58ms total=170ms`) when
+   `QUADRANT_TIMING=1`. Plus Vercel Speed Insights (`@vercel/speed-insights`,
+   one component in the root layout) for real phones. Results go in
+   DECISIONS. Rejected: a `Server-Timing` header, because Server Components
+   cannot set response headers.
+2. **One member call:** a security-definer SQL function
+   `current_member()` returning `(is_member, display_name, picture…)` for
+   `auth.uid()` in one round trip, replacing `is_current_user_member` + the
+   `profiles` select in `src/lib/auth/member.ts`. Pages start their own
+   query in parallel with it (`Promise.all`) where the query is safe to run
+   for a non-member (RLS already returns nothing to non-members, R5).
+3. **TMDB caching:** `getMovie(id)` and `searchMovies(q)` become
+   `"use cache"` functions with `cacheTag("tmdb-movie-<id>")` and
+   `cacheLife` of days for films and one hour for searches (R109). They take
+   no cookies, so caching them shares nothing private. The stale-copy
+   refresh on the film page moves into `after()`.
+4. **One-minute freshness (R108):** client router cache
+   `experimental.staleTimes.dynamic = 60`, so going back to a page within a
+   minute reuses what the phone already has. Server Actions already call
+   `refresh()`, which clears it, so a member's own change shows at once.
+   Rejected for now: `"use cache: private"`, which cannot sit under
+   `connection()` (`src/lib/supabase/server.ts:37`) and needs a larger
+   rework; revisit if measurements say so.
+5. Rejected: TanStack Query / SWR — the data is loaded by Server
+   Components; a browser data cache would be a second way of loading data.
+
+### 29.4 Security headers (NFR29)
+
+`next.config.ts` `headers()` for `/:path*`: `X-Content-Type-Options:
+nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+`Permissions-Policy: camera=(), microphone=(), geolocation=()`,
+`Content-Security-Policy: frame-ancestors 'none'` (enforced), and a fuller
+`Content-Security-Policy-Report-Only` (self, Supabase, TMDB images, Google
+avatars, Sentry) following the bundled `content-security-policy.md` guide.
+The theme's inline script gets a hash. Enforcing the full policy is a later
+task, once a week of reports is clean.
+
+### 29.5 Error tracking (NFR30)
+
+`@sentry/nextjs` with its Next.js setup (instrumentation file for the
+server, client init for the browser), configured with
+`sendDefaultPii: false`, no Session Replay, no tracing at first, and a
+`beforeSend` that drops request cookies, headers and bodies and any
+`review` field. The member is set by internal id only. DSN in
+`NEXT_PUBLIC_SENTRY_DSN` (public by design: it can only send events) and
+`.env.example`. About page gains one sentence. Free plan, US region (Q24).
+
+### 29.6 Checks on every push (NFR31)
+
+`.github/workflows/ci.yml`: Node 22, `npm ci`, lint, typecheck, test,
+format:check, `npm audit --omit=dev --audit-level=high`, on push and pull
+request. `test:rls` and `test:e2e` stay manual (they need dev secrets).
+`.github/dependabot.yml`: npm weekly, minor and patch grouped; GitHub
+Actions weekly. Secret scanning and push protection are switched on by the
+owner in GitHub's settings.
+
+### 29.7 Smoothness: animations and save messages (R110, R111, E95)
+
+- **Between pages:** React's `<ViewTransition>` (bundled
+  `view-transitions.md`), a 200 ms cross-fade for every page, and the
+  poster morphing from a list into the film page by a shared name
+  (`poster-<tmdbId>`).
+- **Inside pages:** CSS only, through shared classes in
+  `src/components/ui/styles.ts` (`appear`: 180 ms fade and 4 px rise;
+  `pop`: 150 ms scale for the like), all under
+  `@media (prefers-reduced-motion: no-preference)`, so reduced motion gets
+  none by construction. Rejected: Motion (`motion/react`), about 30 KB for
+  what CSS does here; revisit only if a gesture needs it.
+- **Save messages:** Sonner `<Toaster>` in the app layout, styled with the
+  theme tokens, `aria-live="polite"` (its default). Rating, like, profile
+  and picture actions report through one helper `notify.saved()` /
+  `notify.failed()`, replacing their status lines where those duplicate it.
+
+### 29.8 The installed app and offline copy (R104–R107, E89–E92, E94)
+
+- **Shell:** `manifest.ts` already gives `display: "standalone"`. Safe
+  areas: `viewport-fit=cover` in the root viewport and
+  `env(safe-area-inset-*)` padding on the header and page bottom.
+- **Service worker:** hand-written `public/sw.js`, registered by a small
+  client component. Rejected: Serwist, whose Turbopack support needs
+  checking and whose generated worker is harder to read for a learner; the
+  worker here is ~100 lines. It (a) precaches `/offline` and the static
+  assets it needs, (b) answers **navigations** network-first and, when the
+  network fails, with `/offline`, (c) caches TMDB poster images
+  cache-first, at most 300, (d) never caches any other HTML, API or RSC
+  response, so no member's private page is ever stored by the worker.
+- **Offline copy:** while online, My films stores a snapshot
+  (`src/lib/offline/snapshot.ts`: the member's name, picture address, and
+  each own rating's film id, title, year, poster path, both scores,
+  placement and review, with the time) in `localStorage` under one key.
+  Pure functions build, read and validate it (Zod), and are unit tested.
+- **Offline page** `/offline` (static, client-rendered): reads the
+  snapshot and the address it was opened for, and renders My films (list
+  and chart), one own film's page, or the profile, with "You're offline —
+  showing your films as of 3:42 pm". No snapshot: E89's message. Other
+  addresses: R106's message.
+- **Moving around while offline:** a client listener in the app layout
+  turns in-app link taps into full loads while `navigator.onLine` is
+  false, so they reach the worker and `/offline`. Rejected:
+  `experimental.useOffline`, which waits and retries rather than showing
+  a saved copy (bundled `offline-support.md`).
+- **Saves while offline (R106, E92):** actions fail as now; the form keeps
+  its values and `notify.failed("You're offline")`. Nothing is queued.
+- **Sign-out (R107, E91):** the sign-out button first clears the snapshot
+  and the poster cache, then submits.
+
+### 29.9 Not yet verified (checked in the task that needs it)
+
+| #   | Assumption |
+| --- | ---------- |
+| V10 | `staleTimes.dynamic` still applies with Cache Components and `connection()` (T55) |
+| V11 | `"use cache"` works for `fetch` to TMDB in this setup, and `after()` is allowed in the film page (T54) |
+| V12 | `<ViewTransition>` is available in this React build without an experimental flag (T60) |
+| V13 | Sentry's current Next.js 16 setup files and option names (T57) |
+| V14 | iOS Safari keeps `localStorage` and the service worker for an installed app across restarts (T63, on the owner's phone) |

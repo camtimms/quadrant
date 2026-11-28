@@ -2,6 +2,13 @@
 
 Status: **APPROVED** (v4, 2026-11-14), with **v5 changes requested by the owner on 2026-11-14** (below)
 
+**v22 change from the owner's answers on 2026-11-28 (work started at the
+owner's request):** after 1.0 — the sign-in redirect fix, light-mode
+yellow, the installed phone app with an offline copy of your own films,
+caching, animations and save messages, measured speed, security headers,
+Sentry and checks on every push; push notifications planned (R102–R112,
+NFR27–NFR31, section 23; Milestone I).
+
 **v21 change approved by the owner on 2026-11-17:** the film page in three
 parts with links beside the poster; curves folded under the averages; the
 table follows the map's switch (R98–R101, section 22; task T48).
@@ -339,6 +346,9 @@ friends, because displaying that is the point of the app.
 
 From the brief: public profiles, follows, likes, comments, custom lists, native
 mobile apps, recommendations, payments, notifications.
+
+_v22 (section 23): notifications are now planned (R112), and the app installed
+to a phone's home screen is in scope (R104); a store-listed native app is still out._
 
 Also excluded from the POC: TV series (but see NFR20), multiple separate friend
 groups, manual film entry, importing from Letterboxd/IMDb, password-based
@@ -784,3 +794,66 @@ This supersedes T47's placement of the curves.
 | E85 | Fewer than five ratings                                       | The averages are plain numbers, not something to press: there are no curves to show           |
 | E86 | A member is exactly at the group average                      | "Exactly the average" in words, as "You agree exactly" today (E13)                              |
 | E87 | One rating                                                    | No table: there is nobody to be far from (E11)                                                 |
+
+## 23. v22 change — after 1.0: faster, safer, on the phone, smoother (owner's answers 2026-11-28; owner asked for the work to start)
+
+The owner read the research report (`docs/research/post-1.0-options.md`) and
+answered its questions on 2026-11-28. The web app stays as it is for showing
+friends; the phone version is the same app installed to the home screen (a
+PWA), not an app-store app. Choices marked ⚑ are mine, made where the owner's
+answers did not reach, and are for the owner's review.
+
+Owner's answers: offline, a member can move around and see basic information
+about themselves and their ratings; Friends' films and adding (search, rating)
+may be online only (Q1.1). Push notifications are wanted as a feature of this
+extension; what they say is to be discussed later (Q1.2). No app-store or
+Play Store listing (Q1.3). Recent searches may be cached (Q2.1). Friends'
+ratings may be up to a minute old (Q2.2). Errors may go to Sentry, with
+anything alarming about that reported (Q3.1). Light mode follows the report's
+recommendation, shown as options (Q5.1). Simple animations throughout, to feel
+smoother (Q5.2).
+
+This moves **notifications** and the phone-app part of "native mobile apps"
+out of section 5's "Out of scope": notifications are planned (R112, wording
+later); an installed web app is in scope; a store-listed native app stays out.
+
+### Requirements
+
+- **R102** — _(security fix)_ WHEN a member signs in with a destination in the address (`?next=`), THE SYSTEM SHALL send them there only if it is a page on this site once read the way a browser reads it; a destination containing tab, newline or other control characters, or one that resolves to another site, SHALL send them to My films instead. This tightens the existing check in `safeNextPath` (design §6), which a tab character slips past.
+- **R103** — WHEN the light theme is shown, every yellow (accent) shape a member must notice — the current page, the selected filter, a pressed like, the main button, the member's own chart dot — SHALL be told apart from what is behind it by at least 3 : 1 contrast, by its fill or by an edge. Dark mode is unchanged. _(Owner: follow the recommendation: first an ink edge on the main button (option C), then try "ink chip with yellow text" (option A) on a preview, chosen by the owner from shown options.)_
+- **R104** — WHEN the app is opened from the phone's home screen, THE SYSTEM SHALL fill the screen (no browser bar) without anything hidden under the notch or the home bar, and SHALL keep working as a normal website in a browser.
+- **R105** — WHEN a member has no connection, THE SYSTEM SHALL still let them open the app (even after closing and reopening it), see My films with their own ratings (scores, placement, review, title, year, and the poster where the phone kept one), open their own films' pages with that same information, and see their own name and picture, all as last seen online, with a note saying they are offline and when the information is from.
+- **R106** — WHEN a member without a connection goes to Friends' films, a friend's page, search, or tries to rate, change, like or upload, THE SYSTEM SHALL say "You're offline" and what will work again once they are back, instead of an error page. ⚑ Nothing is saved for later: a rating made offline is not queued (queued saves can clash with changes made elsewhere and need their own design).
+- **R107** — WHEN a member signs out, THE SYSTEM SHALL remove the offline copy of their information from that phone.
+- **R108** — Friends' ratings, the group's numbers and Friends' films MAY be shown up to **one minute** old to save requests. A member's own change SHALL show to that member straight away.
+- **R109** — Search results for the same words MAY be reused for up to **one hour** instead of asking TMDB again. This replaces design §4.2's "never stored" for searches; results are still never written to the database.
+- **R110** — THE SYSTEM SHALL use short, simple animations throughout to feel smooth: moving between pages, cards and lists appearing, panels opening, a like being pressed, a rating being saved. Each SHALL take under about a third of a second, never delay what the member asked for, and SHALL be off for members whose device asks for reduced motion (as R53).
+- **R111** — WHEN something is saved, or fails to save, THE SYSTEM SHALL say so in a short message that appears and goes by itself ("Rating saved", "Couldn't save — try again"), readable by screen readers, without moving the page.
+- **R112** — _(planned; wording to be agreed with the owner before its design)_ A member who has installed the app MAY choose to receive push notifications. Which events notify, and how often, is a later product decision. Nothing is sent to a member who has not said yes on that phone.
+
+### Non-functional requirements
+
+- **NFR27** — _Measured speed._ Before speed work, the time each page spends on the server, per database and TMDB call, SHALL be measured on the live site and written down; each speed change SHALL be measured the same way afterwards. ⚑ Goal: from tapping a film or a nav link to seeing its content, under one second on a phone on 4G at the median, and the page's server work under 300 ms.
+- **NFR28** — _Fewer round trips._ A signed-in page SHALL not wait on database calls one after another when they do not depend on each other; the member check SHALL be one call.
+- **NFR29** — _Security headers._ Every response SHALL carry headers that stop other sites framing the app, stop content-type guessing, limit what the address bar reveals to other sites, and turn off camera, microphone and location. A content security policy SHALL first run in report-only mode.
+- **NFR30** — _Error tracking._ Errors on the server and in the browser SHALL be reported to Sentry so the owner hears about them. Reports SHALL not include email addresses, IP addresses, review text, cookies or session recordings; members are identified at most by their internal id. Friends SHALL be told in the About page that error reports go to Sentry.
+- **NFR31** — _Checks on every push._ Every push to GitHub SHALL run lint, typecheck, unit tests, the format check and a dependency audit, and the owner SHALL see a failure. Dependency updates SHALL be proposed automatically, grouped weekly. GitHub secret scanning with push protection SHALL be on.
+
+### Edge cases
+
+| #   | Situation | Proposed behaviour |
+| --- | --------- | ------------------ |
+| E88 | `?next=/%09/evil.example` or `?next=/\t/evil.example` (tab), or a newline | My films (R102) |
+| E89 | Offline before the app ever saved an offline copy (first visit) | A plain "You're offline — open Quadrant once with a connection first" page |
+| E90 | Offline, a film the member rated after the copy was saved | Not listed until they are back online; the note says when the copy is from |
+| E91 | Two members use the same phone | Signing out removes the first member's copy (R107), so the second never sees it |
+| E92 | The connection drops halfway through saving a rating | "Couldn't save — you're offline" (R111); the form keeps what was entered |
+| E93 | A friend rates while the member is looking | Shown within a minute, or straight away on a manual refresh (R108) |
+| E94 | A member's session ran out while offline | The offline copy still shows (it is their own phone); on return they are asked to sign in, as today |
+| E95 | Reduced motion is on | No movement; changes happen at once (R110) |
+
+### Open questions, and what I will assume without an answer
+
+- **Q22** Push notifications (R112): which events? _Assumed: none built until you decide; the PWA work leaves room for them._
+- **Q23** NFR27's goal (under 1 s on 4G, server under 300 ms) is my guess at "feels fast". _Assumed: these numbers until you say otherwise._
+- **Q24** Sentry stores data in the US unless an EU project is chosen; nothing alarming at this size (see DECISIONS, 2026-11-28). _Assumed: the free plan, US region, with the scrubbing in NFR30._

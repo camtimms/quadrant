@@ -5,6 +5,7 @@ T29a–T29d (requirements v6, design section 16) approved by the owner, 2026-11-
 T23a (requirements v7, design section 6) approved by the owner, 2026-11-16.
 T32b (requirements v8, design section 8) approved by the owner, 2026-11-16.
 T32c (requirements v9, design section 8) approved by the owner, 2026-11-16.
+Milestone I (requirements v22, design 29) written 2026-11-28 from the owner's answers; the owner asked for the work to start.
 Implements: `02-design.md` (approved). Section numbers like "§3.5" refer to that document.
 
 **How to read a task**
@@ -287,6 +288,31 @@ Implements: `02-design.md` (approved). Section numbers like "§3.5" refer to tha
   - The owner's answers: on the live site, removable with one command; plain first names; rewatch shipped first so the demo can show it.
   - *Built 2026-11-17.* Six demo members, 74 ratings of 26 films (79 viewings: three rewatches, one a third watch), 23 likes on demo reviews only. Films are fetched from TMDB and skipped if the title does not match the id. Members are `demo-<name>@quadrant.invalid` with no password, on the invite list (the sign-up hook needs it), showing their initial. 9 unit tests hold the data to the database's rules. On dev: added (all 26 films matched), removed, and removing again found nothing. Added to `quadrant-prod` on 2026-11-17 with the owner's go-ahead: 26 of 26 films, 6 members, 74 ratings (79 viewings), 23 likes. Remove with `npm run demo:remove:prod`.
 
+
+## Milestone I — After 1.0 (requirements v22, design 29)
+
+Ordered so each step protects or measures the next: the security fix and the
+checks first, then measuring before any speed change, then polish and the
+installed app. Push notifications (R112) get their own tasks once the owner
+has decided what they say.
+
+- [ ] **T49: Sign-in destination fix** — R102, E88 (design 29.1) · `src/lib/auth/paths.ts`, `src/lib/auth/paths.test.ts` · tests written first: tab, newline, carriage return and other control characters, and `/<tab>/evil.example`, give `/`; anything that resolves off-site gives `/`; plain paths, query strings and `#` survive unchanged; existing cases still pass. Manual: none (no visible change) · S
+- [ ] **T50: Light mode, step 1: an edge on the main button** — R103 (design 29.2) · `src/components/ui/styles.ts` + test, `src/lib/theme.ts`, `src/lib/theme.test.ts` · tests written first: `buttonMain` has the accent-outline ring; the accent outline passes 3 : 1 on page and card in light mode. Manual: owner on the phone, light mode · S
+- [ ] 🙋 **T51: Checks on every push** — NFR31 (design 29.6) · `.github/workflows/ci.yml`, `.github/dependabot.yml`, `README.md` · verification: the workflow runs green on GitHub for a push. 🙋 Switch on secret scanning and push protection (GitHub → Settings → Code security) · S
+- [ ] 🙋 **T52: Measure first** — NFR27 (design 29.3.1) · `src/lib/timing.ts` + test, `src/lib/auth/member.ts`, `src/lib/data/*.ts`, `src/app/layout.tsx`, `package.json`, `docs/specs/DECISIONS.md` · tests: `timed` records durations and formats one line. Manual: timings for My films, Friends' films, a film page and a search on the live site written into DECISIONS. 🙋 Turn on Speed Insights in Vercel; read out the Vercel function region, the Supabase region, and the JWT signing-key type (Supabase → Settings → JWT Keys) · M
+- [ ] **T53: One member call, queries side by side** — NFR28 (design 29.3.2) · `supabase/migrations/<time>_current_member.sql`, `tests/rls/current-member.test.ts`, `src/lib/auth/member.ts` + test, `src/lib/data/filmPage.ts`, `database.types.ts` · tests: access tests for the function (member, non-member, signed out); unit tests for the new member lookup. Measured against T52. Needs the owner's yes for the migration on dev, then prod · M
+- [ ] **T54: Cache TMDB film details and searches** — R109, NFR27 (design 29.3.3; V11) · `src/lib/tmdb/client.ts` + test, `src/lib/data/filmPage.ts`, `src/app/api/search/route.ts` · tests: cached functions take no member data; the stale refresh runs after the page. Measured against T52 · M
+- [ ] **T55: One-minute freshness** — R108, E93 (design 29.3.4; V10) · `next.config.ts`, e2e check that a saved rating shows at once · Manual: back to My films within a minute makes no request; a friend's new rating appears within a minute · S
+- [ ] **T56: Security headers** — NFR29 (design 29.4) · `next.config.ts`, `src/lib/securityHeaders.ts` + test · tests: each header present with its value; the theme script's hash matches the script. Manual: headers seen on the live site; no report-only violations in normal use · S
+- [ ] 🙋 **T57: Error tracking with Sentry** — NFR30 (design 29.5; V13) · Sentry setup files, `src/lib/sentryScrub.ts` + test, `next.config.ts`, `.env.example`, About page · tests: the scrubber removes email, IP, cookies, headers, request bodies and review text. Manual: a forced test error reaches Sentry with none of those. 🙋 Create a free Sentry account and project, paste the DSN into Vercel and `.env.local` · M
+- [ ] 🙋 **T58: Light mode, step 2: try the ink chip** — R103 (design 29.2) · `src/app/globals.css`, `src/lib/theme.ts`, `theme.test.ts` · on a branch with a Vercel preview. 🙋 The owner compares on the phone and chooses to keep it or not · S
+- [ ] **T59: Save messages** — R111, E92 (design 29.7) · `package.json` (sonner), `src/components/ui/Toaster.tsx`, `src/lib/notify.ts` + test, rating, like, profile and picture forms + tests · tests: success and failure show the right message; the message is announced. Manual: save, and save with the phone offline · M
+- [ ] **T60: Smooth moves between pages** — R110, E95 (design 29.7; V12) · `src/app/(app)/layout.tsx`, film list and film page poster, `globals.css` · tests: shared names match between list and film page. Manual: on the phone, with and without reduced motion · M
+- [ ] **T61: Small animations inside pages** — R110, E95 (design 29.7) · `src/components/ui/styles.ts` + test, cards, chart panel, like button, rating form · tests: every animation class sits under the reduced-motion rule (source scan in `accessibility.test.ts`). Manual: on the phone · M
+- [ ] **T62: The installed app: full screen and a service worker** — R104, E89 (design 29.8) · `src/app/layout.tsx` (viewport), header and page padding, `public/sw.js`, `src/components/ServiceWorker.tsx`, `src/app/offline/page.tsx` · tests: the worker's routing rules as pure functions (`src/lib/offline/routes.ts` + test): navigations network-first then `/offline`, posters cache-first, nothing else cached. Manual: installed on the owner's phone, no notch overlap; airplane mode shows the offline page · M
+- [ ] **T63: Your films offline** — R105, E90, E94 (design 29.8; V14) · `src/lib/offline/snapshot.ts` + test, My films (save snapshot), `/offline` page (My films, own film, profile) + tests, in-app link listener · tests: building, reading and rejecting a bad snapshot; what the offline page shows for each address. Manual: on the phone in airplane mode after closing the app · M
+- [ ] **T64: Online-only parts and sign-out** — R106, R107, E91 · offline page messages, sign-out button + test · tests: sign-out clears the snapshot and poster cache before submitting. Manual: on the phone · S
+
 ---
 
 ## Requirement coverage
@@ -320,6 +346,16 @@ Every requirement appears in at least one task.
 | R92, R93         | T45                       |
 | R94–R96          | T46                       |
 | R98–R101         | T48                       |
+| R102             | T49                       |
+| R103             | T50, T58                  |
+| R104–R107        | T62, T63, T64             |
+| R108, R109       | T54, T55                  |
+| R110, R111       | T59, T60, T61             |
+| R112             | later (owner to decide)   |
+| NFR27, NFR28     | T52, T53, T54             |
+| NFR29            | T56                       |
+| NFR30            | T57                       |
+| NFR31            | T51                       |
 | R83–R87          | T38a, T38b, T38c          |
 | R48              | T3, T14, T31              |
 | NFR1             | T9, T10, T20              |
