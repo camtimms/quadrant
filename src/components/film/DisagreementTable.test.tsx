@@ -165,6 +165,17 @@ describe("DisagreementTable colour dots (R67)", () => {
     }
   });
 
+  // R103 (T50): your own dot is yellow, which needs the outline to show on
+  // light mode's sand.
+  it("outlines your own yellow dot", () => {
+    render(
+      <DisagreementTable hub="average" ratings={[me, rating("Bob", 2, 9)]} />,
+    );
+    const dot = rowOf("You").querySelector("[data-colour-dot]")!;
+    expect(dot.className).toContain("bg-accent");
+    expect(dot.className).toContain("ring-accent-outline");
+  });
+
   it("uses only the theme's colours", () => {
     const { container } = render(
       <DisagreementTable ratings={[me, rating("Bob", 2, 9)]} />,

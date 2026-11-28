@@ -117,7 +117,7 @@ export function DisagreementTable({ ratings, hub = "me" }: Props) {
                   aria-hidden="true"
                   className={`h-2.5 w-2.5 shrink-0 rounded-full ${
                     member.isViewer
-                      ? "bg-accent"
+                      ? "bg-accent ring-1 ring-accent-outline"
                       : friendColourClasses(colours.get(member.userId) ?? 1).bg
                   }`}
                 />

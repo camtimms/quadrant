@@ -57,7 +57,9 @@ export const pillSmall = `inline-flex items-center justify-center gap-1 rounded-
 export const pillCurrent = `inline-flex items-center justify-center gap-1 rounded-full bg-accent px-3 py-1.5 font-semibold text-on-accent ring-1 ring-accent-outline ${pressed} ${focusRing}`;
 
 /** The one main action on a screen: "Save rating", "Sign in with Google". */
-export const buttonMain = `inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 font-semibold text-on-accent ${pressed} disabled:opacity-60 ${focusRing}`;
+// The ring is the ink edge light mode needs: bright yellow on sand is only
+// 1.14 : 1 (R103). In dark mode accent-outline is transparent.
+export const buttonMain = `inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 font-semibold text-on-accent ring-1 ring-accent-outline ${pressed} disabled:opacity-60 ${focusRing}`;
 
 /** Any other button: "Sign out", "Cancel". */
 export const buttonSecondary = `inline-flex items-center justify-center gap-2 rounded-full bg-well px-4 py-2 font-medium text-ink ${pressed} disabled:opacity-60 ${focusRing}`;

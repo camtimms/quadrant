@@ -55,6 +55,13 @@ describe("shared styles", () => {
     expect(styles.pillCurrent).toContain("ring-accent-outline");
   });
 
+  // R103 (T50): the main button was the one yellow shape without the
+  // outline, so on sand it nearly vanished (1.14 : 1).
+  it("outlines the main button too", () => {
+    expect(styles.buttonMain).toContain("ring-1");
+    expect(styles.buttonMain).toContain("ring-accent-outline");
+  });
+
   // T32c measured the row buttons at 375 px: both fit on one line only
   // with 10 px side padding (R65).
   it("keeps the row buttons narrow enough to sit side by side", () => {
