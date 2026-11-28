@@ -2510,7 +2510,14 @@ owner in GitHub's settings.
   assets it needs, (b) answers **navigations** network-first and, when the
   network fails, with `/offline`, (c) caches TMDB poster images
   cache-first, at most 300, (d) never caches any other HTML, API or RSC
-  response, so no member's private page is ever stored by the worker.
+  response, so no member's private page is ever stored by the worker. (Built in T62: the
+  worker also keeps our build's fingerprinted `/_next/static/` files
+  cache-first, newest 400, since they are public and never change; posters
+  are fetched with CORS so stored copies are normal-sized, not "opaque";
+  `/sw.js` and `/offline` are on the public-paths list; the worker is
+  registered only in production builds. The worker's own rules are tested
+  by running `public/sw.js` itself in `serviceWorker.test.ts`, rather than
+  through a separate `routes.ts`.)
 - **Offline copy:** while online, My films stores a snapshot
   (`src/lib/offline/snapshot.ts`: the member's name, picture address, and
   each own rating's film id, title, year, poster path, both scores,

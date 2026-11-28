@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Footer } from "@/components/Footer";
+import { ServiceWorker } from "@/components/ServiceWorker";
 import { NO_INDEX, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/themeChoice";
 import "./globals.css";
@@ -21,6 +22,18 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   // Becomes <meta name="robots" content="noindex, nofollow"> on every page (NFR6).
   robots: NO_INDEX,
+};
+
+/**
+ * "cover" lets the page use the whole screen of a phone with a notch or a
+ * home bar, instead of leaving bands at the edges (R104, T62). The page
+ * then keeps its content clear of them itself, with the safe-area padding
+ * on <body> in globals.css. Width and scale stay at Next.js's defaults.
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -51,6 +64,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             names a member; it does nothing until Speed Insights is turned
             on for the project in Vercel. */}
         <SpeedInsights />
+        {/* Lets the app open with no signal (R104, T62). Draws nothing. */}
+        <ServiceWorker />
       </body>
     </html>
   );

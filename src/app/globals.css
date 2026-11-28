@@ -169,4 +169,13 @@ body {
      phone screen. It only breaks a word that cannot fit any other way.
      Inherited by everything, so a new component cannot forget it. */
   overflow-wrap: break-word;
+  /* R104 (T62): with viewport-fit=cover (layout.tsx) the page reaches the
+     very edges of a phone's screen, under the notch and the home bar. These
+     keep the content clear of them. env(safe-area-inset-*) is how big each
+     of those areas is: 0 in an ordinary browser tab and on a phone without
+     them, so nothing moves there. The page colour still fills the edges. */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
 }

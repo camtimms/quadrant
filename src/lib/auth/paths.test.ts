@@ -40,6 +40,10 @@ describe("isPublicPath", () => {
     "/about",
     "/robots.txt",
     "/manifest.webmanifest",
+    // T62: the service worker file, and the page it shows with no signal.
+    // Neither holds anything private.
+    "/sw.js",
+    "/offline",
   ])("lets signed-out visitors see %s", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });

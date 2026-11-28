@@ -23,6 +23,14 @@ const PUBLIC_PATHS = [
   // Called by Vercel's scheduler, which has no member's session (task T40).
   // The route refuses anyone without the scheduler's secret.
   "/api/keep-alive",
+  // The service worker (task T62). The browser fetches it to install it,
+  // and a redirect to the sign-in page would make installing fail. It is
+  // the same fixed file for everyone.
+  "/sw.js",
+  // The page the service worker shows when there is no connection (E89).
+  // It is fixed text saved on the phone ahead of time, so it cannot depend
+  // on who is signed in.
+  "/offline",
 ] as const;
 
 export function isPublicPath(pathname: string): boolean {
