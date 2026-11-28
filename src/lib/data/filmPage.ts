@@ -1,6 +1,7 @@
 // Reads with the member's session and may refresh a film through the
 // secret-key store, so server only.
 import "server-only";
+import { after } from "next/server";
 import { pictureAddress } from "@/lib/picture";
 import { RATING_AUTHOR, REVIEW_LIKERS, toLikers } from "@/lib/data/embeds";
 
@@ -8,7 +9,8 @@ import type { MemberRating } from "@/components/film/RatingCards";
 import type { EarlierViewing } from "@/components/rating/EarlierViewings";
 import { createClient } from "@/lib/supabase/server";
 import { timed } from "@/lib/timing";
-import { getMovie, TmdbUnavailableError } from "@/lib/tmdb/client";
+import { cachedGetMovie } from "@/lib/tmdb/cached";
+import { TmdbUnavailableError } from "@/lib/tmdb/client";
 import type { TmdbFilm } from "@/lib/tmdb/schema";
 import { ensureTitle, isStale } from "@/lib/titles/ensureTitle";
 import type { RatingInput } from "@/lib/validation/rating";
@@ -21,7 +23,7 @@ import type { RatingInput } from "@/lib/validation/rating";
  *
  *  1. Somebody has rated this film before. We have our own copy of it, so
  *     the page works even when TMDB is down (R14). If the copy is over 30
- *     days old we take the chance to refresh it (E10).
+ *     days old it is refreshed after the page has been sent (E10, T54).
  *
  *  2. Nobody has rated it. We have no copy, so the details are fetched live
  *     from TMDB, and if TMDB is down the page cannot be shown (E9).
@@ -87,7 +89,8 @@ export async function loadFilmPage(
   // Situation 2: nobody has rated it. Ask TMDB, and store nothing.
   if (!stored) {
     try {
-      const film = await getMovie(tmdbId);
+      // Cached for days (T54): many members look at the same unrated film.
+      const film = await cachedGetMovie(tmdbId);
       if (!film) return { status: "not-found" };
       return {
         status: "ok",
@@ -104,13 +107,31 @@ export async function loadFilmPage(
     }
   }
 
-  // Situation 1: we have a copy. Refresh it if it has gone stale, or if it
-  // was stored before descriptions were kept and so has none yet; ensureTitle
-  // falls back to the old copy by itself if the refresh fails.
+  // Situation 1: we have a copy.
   let title = stored;
-  if (isStale(stored.fetched_at, new Date()) || stored.overview === null) {
+  if (stored.overview === null) {
+    // Stored before descriptions were kept, so it has none yet. The page
+    // would show a gap, so this one is worth waiting for. ensureTitle falls
+    // back to the old copy by itself if the refresh fails.
     const refreshed = await ensureTitle(tmdbId);
     if (refreshed.ok) title = refreshed.title;
+  } else if (isStale(stored.fetched_at, new Date())) {
+    // Over 30 days old (E10). A month-old title and poster are still fine
+    // to show, so the page does NOT wait for TMDB: after() runs the refresh
+    // once the page has been sent, and the next visit gets the new copy
+    // (T54). ensureTitle uses the secret-key client, not the member's
+    // cookies, which after() in a page does not allow.
+    after(async () => {
+      try {
+        await ensureTitle(tmdbId);
+      } catch (error) {
+        // Nobody is waiting for this any more, so log it and move on.
+        console.error(
+          `Could not refresh film ${tmdbId} after the page.`,
+          error,
+        );
+      }
+    });
   }
 
   // Everyone's current rating of this film, in one query (R37). There is no

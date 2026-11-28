@@ -5,7 +5,7 @@ import {
   type SearchError,
   type SearchResponse,
 } from "@/lib/search";
-import { searchMovies } from "@/lib/tmdb/client";
+import { cachedSearchMovies } from "@/lib/tmdb/cached";
 
 /**
  * GET /api/search?q=commando — film search for the search page (R9).
@@ -31,9 +31,11 @@ export async function GET(request: NextRequest) {
   const query = parseSearchQuery(request.nextUrl.searchParams.get("q"));
   if (!query) return failure("query-too-short", 400);
 
-  // 3. Ask TMDB.
+  // 3. Ask TMDB, or reuse the answer to the same search from the last hour
+  //    (R109, T54). The cache is shared by every member, which is safe
+  //    because the answer depends only on the words searched for.
   try {
-    return respond({ results: await searchMovies(query) }, 200);
+    return respond({ results: await cachedSearchMovies(query) }, 200);
   } catch (error) {
     // Whatever went wrong (outage, timeout, rate limit, a rejected token),
     // the member gets the same answer: unavailable, try again (R12). The real

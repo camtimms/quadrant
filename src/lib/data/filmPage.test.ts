@@ -15,6 +15,16 @@ const mocks = vi.hoisted(() => ({
   filters: {} as Record<string, [string, unknown][]>,
   getMovie: vi.fn<(id: number) => Promise<TmdbFilmDetails | null>>(),
   ensureTitle: vi.fn<(id: number) => Promise<EnsureTitleResult>>(),
+  // Work the page asked to run after it was sent (Next.js's after()).
+  afterResponse: [] as (() => unknown)[],
+}));
+
+// after() only works inside a real request; here it just collects the
+// work so a test can run it, as Next.js would once the page has gone.
+vi.mock("next/server", () => ({
+  after: (work: () => unknown) => {
+    mocks.afterResponse.push(work);
+  },
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -54,6 +64,9 @@ vi.mock("@/lib/tmdb/client", async (original) => ({
   ...(await original<typeof import("@/lib/tmdb/client")>()),
   getMovie: mocks.getMovie,
 }));
+// The page asks TMDB through the cached wrapper (T54); the stand-in answers
+// as getMovie would.
+vi.mock("@/lib/tmdb/cached", () => ({ cachedGetMovie: mocks.getMovie }));
 vi.mock("@/lib/titles/ensureTitle", async (original) => ({
   // Keep the real isStale; replace only the function that writes.
   ...(await original<typeof import("@/lib/titles/ensureTitle")>()),
@@ -129,6 +142,7 @@ beforeEach(() => {
   mocks.filters.titles = [];
   mocks.filters.ratings = [];
   mocks.getMovie.mockResolvedValue(COMMANDO);
+  mocks.afterResponse = [];
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -242,8 +256,10 @@ describe("loadFilmPage", () => {
       });
     });
 
-    // E10
-    it("refreshes a copy older than 30 days", async () => {
+    // E10, changed in T54: the page no longer waits for TMDB. It shows the
+    // old copy at once and refreshes it after the page has been sent, so
+    // the next visit gets the fresh one.
+    it("shows a copy older than 30 days at once, and refreshes it afterwards", async () => {
       mocks.tables.titles = { data: storedTitle(45, "Comando"), error: null };
       mocks.ensureTitle.mockResolvedValue({
         ok: true,
@@ -252,8 +268,28 @@ describe("loadFilmPage", () => {
 
       const result = await loadFilmPage(10999, USER_ID);
 
+      expect(result).toMatchObject({ film: { title: "Comando" } });
+      expect(mocks.ensureTitle).not.toHaveBeenCalled();
+      expect(mocks.afterResponse).toHaveLength(1);
+
+      await mocks.afterResponse[0]();
       expect(mocks.ensureTitle).toHaveBeenCalledWith(10999);
-      expect(result).toMatchObject({ film: { title: "Commando" } });
+    });
+
+    it("does not let a failed refresh afterwards escape", async () => {
+      mocks.tables.titles = { data: storedTitle(45, "Comando"), error: null };
+      mocks.ensureTitle.mockRejectedValue(new Error("database down"));
+
+      await loadFilmPage(10999, USER_ID);
+
+      await expect(mocks.afterResponse[0]()).resolves.toBeUndefined();
+      expect(console.error).toHaveBeenCalled();
+    });
+
+    it("schedules nothing for a fresh copy", async () => {
+      mocks.tables.titles = { data: storedTitle(3), error: null };
+      await loadFilmPage(10999, USER_ID);
+      expect(mocks.afterResponse).toHaveLength(0);
     });
 
     it("still works from the old copy if the refresh cannot be done", async () => {

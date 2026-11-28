@@ -2429,11 +2429,18 @@ and use a golden butter accent `#efd15e` with the ink edge (ink on it
    `profiles` select in `src/lib/auth/member.ts`. Pages start their own
    query in parallel with it (`Promise.all`) where the query is safe to run
    for a non-member (RLS already returns nothing to non-members, R5).
-3. **TMDB caching:** `getMovie(id)` and `searchMovies(q)` become
-   `"use cache"` functions with `cacheTag("tmdb-movie-<id>")` and
-   `cacheLife` of days for films and one hour for searches (R109). They take
-   no cookies, so caching them shares nothing private. The stale-copy
-   refresh on the film page moves into `after()`.
+3. **TMDB caching:** `src/lib/tmdb/cached.ts` wraps the plain calls:
+   `cachedGetMovie(id)` (`cacheLife("days")`, `cacheTag("tmdb-movie-<id>")`)
+   and `cachedSearchMovies(q)` (stale 5 min, revalidate 30 min, expire one
+   hour, R109). They use **`"use cache: remote"`**, not plain `"use cache"`:
+   V11 showed plain `"use cache"` keeps results in one server instance's
+   memory, which on Vercel rarely survives to the next request; `remote`
+   stores them in Vercel's Runtime Cache, shared within a region (Hobby
+   includes 1M read and 200K write units a month). They take no cookies, so
+   caching them shares nothing private. The plain functions stay uncached
+   for the tests and for `ensureTitle`. The stale-copy refresh on the film
+   page moves into `after()`; a stored film with no description yet is
+   still fetched while the page waits, since the page would show a gap.
 4. **One-minute freshness (R108):** client router cache
    `experimental.staleTimes.dynamic = 60`, so going back to a page within a
    minute reuses what the phone already has. Server Actions already call
@@ -2529,7 +2536,7 @@ owner in GitHub's settings.
 | #   | Assumption |
 | --- | ---------- |
 | V10 | `staleTimes.dynamic` still applies with Cache Components and `connection()` (T55) |
-| V11 | `"use cache"` works for `fetch` to TMDB in this setup, and `after()` is allowed in the film page (T54) |
+| V11 | **Settled in T54:** plain `"use cache"` is per-instance memory and rarely reused on Vercel; `"use cache: remote"` uses Vercel's Runtime Cache. `after()` is allowed in Server Components without cookies or headers inside it (bundled `after.md`). ~~`"use cache"` works for `fetch` to TMDB in this setup, and `after()` is allowed in the film page (T54)~~ |
 | V12 | `<ViewTransition>` is available in this React build without an experimental flag (T60) |
 | V13 | Sentry's current Next.js 16 setup files and option names (T57) |
 | V14 | iOS Safari keeps `localStorage` and the service worker for an installed app across restarts (T63, on the owner's phone) |

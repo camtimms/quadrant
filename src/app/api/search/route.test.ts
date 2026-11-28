@@ -15,6 +15,11 @@ const getCurrentMember = vi.hoisted(() =>
 );
 vi.mock("@/lib/auth/member", () => ({ getCurrentMember }));
 
+// The search goes through the shared cache (T54). Outside a real server
+// there is no cache, so its settings are ignored and every search reaches
+// the fetch stand-in below.
+vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
+
 const fetchMock = vi.fn<typeof fetch>();
 
 const MEMBER: CurrentMember = {
