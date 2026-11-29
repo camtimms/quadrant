@@ -2423,12 +2423,21 @@ and use a golden butter accent `#efd15e` with the ink edge (ink on it
    root layout) for real phones. Results go in DECISIONS. Rejected: a
    `Server-Timing` header, because Server Components cannot set response
    headers.
-   2. **One member call:** a security-definer SQL function
-   `current_member()` returning `(is_member, display_name, picture…)` for
-   `auth.uid()` in one round trip, replacing `is_current_user_member` + the
-   `profiles` select in `src/lib/auth/member.ts`. Pages start their own
-   query in parallel with it (`Promise.all`) where the query is safe to run
-   for a non-member (RLS already returns nothing to non-members, R5).
+2. **One member call:** a **security-invoker** SQL function
+   `current_member()` returning one row `(is_member, display_name,
+   picture_source, picture_version)` for `auth.uid()` in one round trip,
+   replacing `is_current_user_member` + the `profiles` select in
+   `src/lib/auth/member.ts`. (Changed in T53 from "security definer":
+   invoker keeps the profiles policies in force inside the function, and
+   nothing needs more, since `private.is_member()` is a definer function of
+   its own. The join also requires `private.is_member()`, so a non-member
+   gets nulls even if a policy were loosened.) `is_current_user_member`
+   stays for the sign-in callback. Pages start their own query alongside it
+   where the query is safe to run for a non-member (RLS already returns
+   nothing to non-members, R5): in T53 only Friends' films, whose
+   `loadAllRatings()` needs nothing from the member. My films and the film
+   page need the member's id first, and the film page must confirm
+   membership before it may refresh a film with the secret key.
 3. **TMDB caching:** `src/lib/tmdb/cached.ts` wraps the plain calls:
    `cachedGetMovie(id)` (`cacheLife("days")`, `cacheTag("tmdb-movie-<id>")`)
    and `cachedSearchMovies(q)` (stale 5 min, revalidate 30 min, expire one

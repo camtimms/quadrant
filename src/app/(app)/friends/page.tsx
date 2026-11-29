@@ -50,12 +50,23 @@ export default async function FriendsFilmsPage({
   const sort = parseSort(params.sort);
   const shown = parseShown(params.shown);
 
+  // NFR28 (T53): start loading the ratings now, while the member check
+  // below is still on its way, instead of after it. Safe to start for
+  // anyone: the database's own rules give a non-member no ratings at all
+  // (R5), and the rows are only used once membership is confirmed.
+  const rowsLoading = loadAllRatings();
+  // If the visitor turns out not to be a member, rowsLoading is never
+  // awaited, and a failure in it (a signed-out visitor is refused) would
+  // be reported as an "unhandled rejection". This marks it as handled; a
+  // member's real failure still throws at the await below.
+  rowsLoading.catch(() => {});
+
   // The layout sends anyone who is not a member elsewhere; while it does,
   // this page simply shows nothing.
   const member = await getCurrentMember();
   if (!member?.isMember) return null;
 
-  const rows = await loadAllRatings();
+  const rows = await rowsLoading;
   const films = sortGroupFilms(groupFilms(rows), sort);
 
   if (films.length === 0) {

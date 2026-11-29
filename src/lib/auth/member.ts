@@ -53,48 +53,40 @@ export const getCurrentMember = cache(
     const claims = claimsData?.claims;
     if (!claims) return null;
 
-    const { data: isMember, error: memberError } = await timed(
-      "member.isMember",
-      () => supabase.rpc("is_current_user_member"),
+    // One call answers both "on the invite list?" and "what is their
+    // profile?" (NFR28, T53). It always returns one row; .single() turns the
+    // one-row list into that row.
+    const { data: row, error } = await timed("member.current", () =>
+      supabase.rpc("current_member").single(),
     );
     // A failed check is not the same as "not a member". Throwing shows the
     // error page rather than wrongly signing a real member out.
-    if (memberError) {
-      throw new Error("Could not check membership.", { cause: memberError });
+    if (error || !row) {
+      throw new Error("Could not check membership.", { cause: error });
     }
 
-    let displayName: string | null = null;
-    let pictureSource: PictureChoice = "google";
-    let pictureVersion = 0;
-    if (isMember) {
-      // maybeSingle(): one row or none, and "none" is not an error. A member
-      // who has just signed in for the first time has no profile yet.
-      const { data: profile, error: profileError } = await timed(
-        "member.profile",
-        () =>
-          supabase
-            .from("profiles")
-            .select("display_name, picture_source, picture_version")
-            .eq("id", claims.sub)
-            .maybeSingle(),
-      );
-      if (profileError) {
-        throw new Error("Could not load your profile.", {
-          cause: profileError,
-        });
-      }
-      displayName = profile?.display_name ?? null;
-      // The database only allows the three choices (a check constraint), but
-      // its generated type is plain text, so anything else reads as "initial".
-      const source = profile?.picture_source ?? "google";
-      pictureSource =
-        source === "google" || source === "upload" ? source : "initial";
-      pictureVersion = profile?.picture_version ?? 0;
-    }
+    const isMember = Boolean(row.is_member);
+    // The generated types call these columns never-null, but for a member
+    // with no profile yet (or a non-member) the database returns nulls.
+    // Reading them as "maybe null" here keeps those cases honest.
+    const profile = isMember
+      ? (row as {
+          display_name: string | null;
+          picture_source: string | null;
+          picture_version: number | null;
+        })
+      : null;
+    const displayName = profile?.display_name ?? null;
+    // The database only allows the three choices (a check constraint), but
+    // its generated type is plain text, so anything else reads as "initial".
+    const source = profile?.picture_source ?? "google";
+    const pictureSource: PictureChoice =
+      source === "google" || source === "upload" ? source : "initial";
+    const pictureVersion = profile?.picture_version ?? 0;
 
     return {
       userId: claims.sub,
-      isMember: Boolean(isMember),
+      isMember,
       displayName,
       suggestedName: suggestDisplayName(claims.user_metadata),
       pictureSource,

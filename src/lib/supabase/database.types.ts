@@ -212,6 +212,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      current_member: {
+        Args: never
+        Returns: {
+          display_name: string
+          is_member: boolean
+          picture_source: string
+          picture_version: number
+        }[]
+      }
       hook_check_invite: { Args: { event: Json }; Returns: Json }
       is_current_user_member: { Args: never; Returns: boolean }
       log_rewatch: {
