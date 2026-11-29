@@ -1,0 +1,24 @@
+# Automatic dependency updates (NFR31, design 29.6, task T51).
+#
+# Once a week Dependabot opens pull requests for newer package versions. Each
+# pull request runs the checks in workflows/ci.yml, so a red cross means the
+# update broke something. Nothing is merged without the owner.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Minor and patch updates (bug fixes, new features that keep working
+      # code working) come together as one pull request a week instead of
+      # one each. Major updates can break things, so each stays on its own.
+      minor-and-patch:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+
+  # The versions of actions/checkout and actions/setup-node in ci.yml.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

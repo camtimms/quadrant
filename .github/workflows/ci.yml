@@ -1,0 +1,52 @@
+# Checks on every push (NFR31, design 29.6, task T51).
+#
+# GitHub runs this on its own machine for every push and pull request. If any
+# step fails, the commit gets a red cross on GitHub and GitHub emails the
+# owner, so a mistake is seen even when it was pushed from a phone session.
+#
+# Left out on purpose: `test:rls` and `test:e2e`. They talk to the dev
+# Supabase project and need its keys; keeping those keys off GitHub is worth
+# more than running them here. They stay manual (see CLAUDE.md).
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+# Read-only: these checks never need to change the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels a run still going for an older one.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # The same major version as package.json's "engines" and Vercel.
+          node-version: 22
+          # Keeps downloaded packages between runs, keyed on
+          # package-lock.json, so `npm ci` is quicker.
+          cache: npm
+
+      # `npm ci`, not `npm install`: installs exactly what package-lock.json
+      # says and fails if the two disagree, so CI tests what Vercel builds.
+      - run: npm ci
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run format:check
+
+      # Known security holes in the packages the live site runs
+      # (--omit=dev skips test and build tools, which never reach members).
+      # Only "high" and "critical" fail the run; lower ones are noise here.
+      - run: npm audit --omit=dev --audit-level=high

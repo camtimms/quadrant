@@ -50,6 +50,24 @@ Run all three before every commit:
 
 Also available: `npm run format` (Prettier), `npm run build` (production build).
 
+### On GitHub, on every push
+
+`.github/workflows/ci.yml` runs the three checks above, plus the format check
+and `npm audit` (known security holes in the packages the live site uses), on
+GitHub's machines for every push and pull request. A failure shows as a red
+cross beside the commit on GitHub, and GitHub emails you. The access-control
+and end-to-end tests are not run there, because they need the dev project's
+keys. Run them yourself as described in `CLAUDE.md`.
+
+Once a week Dependabot (`.github/dependabot.yml`) opens pull requests for
+newer package versions. Small updates come together in one pull request; each
+major update gets its own. Merge one only when its checks are green, and run
+`npm run test:e2e` first if it updates Next.js, React or Supabase.
+
+Two GitHub settings to switch on once (Settings → Code security): **secret
+scanning** and **push protection**. Together they stop a push that contains
+something that looks like a key.
+
 ## Deployment
 
 The site is hosted on [Vercel](https://vercel.com/) (free Hobby plan), connected

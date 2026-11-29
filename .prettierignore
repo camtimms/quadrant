@@ -13,3 +13,6 @@ src/lib/supabase/database.types.ts
 src/lib/tmdb/fixtures
 # Written by the Supabase CLI.
 supabase/.temp
+# The favicon generator's own manifest, kept as it came; the app's real
+# manifest is src/app/manifest.ts.
+site.webmanifest
