@@ -15,6 +15,7 @@ vi.mock("@/app/(app)/actions/like", () => ({ setReviewLike }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
+import { pop } from "@/components/ui/styles";
 import { LikeButton } from "@/components/film/LikeButton";
 
 // R69–R71, E53 (design 20.3): the like button on a review's card.
@@ -146,5 +147,33 @@ describe("LikeButton", () => {
     show();
     expect(button().getAttribute("type")).toBe("button");
     expect(button().className).toContain("focus-visible:outline-focus");
+  });
+});
+
+// R110 (T61): the heart pops when the member presses it, and only then:
+// not on every page load for a review they liked earlier.
+describe("LikeButton pop (R110)", () => {
+  const heart = () => button().querySelector("svg")!;
+
+  it("does not pop on a review liked earlier", () => {
+    show({ likes: [ME] });
+    expect(heart().getAttribute("class")).not.toContain(pop);
+  });
+
+  it("pops when pressed", async () => {
+    setReviewLike.mockResolvedValue({ status: "ok" });
+    const { rerender } = show();
+    await act(async () => fireEvent.click(button()));
+    // The server then redraws the page with the like included.
+    rerender(
+      <LikeButton
+        ratingId={41}
+        reviewerName="Sam"
+        isOwnReview={false}
+        viewer={ME}
+        likes={[PRIYA, ME]}
+      />,
+    );
+    expect(heart().getAttribute("class")).toContain(pop);
   });
 });

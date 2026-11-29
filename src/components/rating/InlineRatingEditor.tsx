@@ -11,6 +11,7 @@ import {
   buttonMain,
   buttonSecondary,
   errorText,
+  appear,
   pillSmall,
 } from "@/components/ui/styles";
 import type { Point } from "@/lib/quadrant";
@@ -95,7 +96,8 @@ function OpenEditor({
       data-editor-open=""
       // An inset panel in the page colour, so the open editor stands apart
       // from the white (or dark grey) list card around it.
-      className="flex w-full flex-col gap-4 rounded-xl bg-page p-3"
+      // appear: fades up into place as it opens (R110, T61).
+      className={`flex w-full flex-col gap-4 rounded-xl bg-page p-3 ${appear}`}
     >
       <input type="hidden" name="tmdb_id" value={film.tmdbId} />
       <input type="hidden" name="return_to" value={returnTo} />

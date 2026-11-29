@@ -75,3 +75,13 @@ export const textField = `rounded-xl border border-edge bg-card px-3 py-2 text-i
 
 /** A link inside running text. */
 export const textLink = `rounded underline underline-offset-4 hover:decoration-2 active:brightness-75 ${focusRing}`;
+
+/**
+ * Small animations inside pages (R110, design 29.7, task T61). Both apply
+ * only when the device allows motion ("motion-safe:"), so with reduced
+ * motion nothing moves (E95). The animations are defined in globals.css.
+ */
+/** Something opening in place: fades in, rising 4 px, in 180 ms. */
+export const appear = "motion-safe:animate-appear";
+/** The like button's heart when pressed: swells and settles in 150 ms. */
+export const pop = "motion-safe:animate-pop";

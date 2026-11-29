@@ -9,6 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { appear } from "@/components/ui/styles";
 import { QuadrantChart } from "@/components/chart/QuadrantChart";
 import { FilmList, type ListFilm } from "@/components/film/FilmList";
 import { PLACEMENT_LABELS } from "@/lib/quadrant";
@@ -311,5 +312,16 @@ describe("InlineRatingEditor marks itself open (R65)", () => {
     open();
 
     expect(document.querySelector("[data-editor-open]")).not.toBeNull();
+  });
+});
+
+// R110 (T61): the editor fades up into place as it opens.
+describe("InlineRatingEditor opening (R110)", () => {
+  it("appears with the shared opening animation", () => {
+    render(<InlineRatingEditor film={FILM} returnTo="/" />);
+    open();
+    expect(
+      screen.getByRole("form", { name: /update scores/i }).className,
+    ).toContain(appear);
   });
 });

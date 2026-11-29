@@ -3,6 +3,7 @@ import { QuadrantChart } from "@/components/chart/QuadrantChart";
 import { EmptyState } from "@/components/EmptyState";
 import { FilmList } from "@/components/film/FilmList";
 import { FilterChips } from "@/components/film/FilterChips";
+import { appear } from "@/components/ui/styles";
 import { getCurrentMember } from "@/lib/auth/member";
 import { loadMemberFilms } from "@/lib/data/ratings";
 import {
@@ -82,7 +83,8 @@ export default async function MyFilmsPage({ searchParams }: PageProps<"/">) {
         // role="status" makes screen readers announce it.
         <p
           role="status"
-          className="rounded-xl bg-card px-3 py-2 text-sm break-words"
+          // appear: "a rating being saved" (R110, T61).
+          className={`rounded-xl bg-card px-3 py-2 text-sm break-words ${appear}`}
         >
           Saved. <strong className="font-semibold">{justRated.title}</strong> is{" "}
           {justRated.point.quality} / {justRated.point.enjoyment}:{" "}

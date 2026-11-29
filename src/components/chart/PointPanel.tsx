@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { pillSmall } from "@/components/ui/styles";
+import { appear, pillSmall } from "@/components/ui/styles";
 import { ArrowKeyList } from "@/components/ArrowKeyList";
 import { PendingMark } from "@/components/PendingMark";
 import type { ChartFilm } from "@/components/chart/QuadrantChart";
@@ -55,7 +55,8 @@ export function PointPanel({ films, onClose, editReturnTo }: Props) {
       }}
       // The ring shows when focus arrives from the keyboard; after a tap
       // the browser leaves it off.
-      className="flex flex-col gap-2 rounded-2xl bg-card p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      // appear: fades up into place as it opens (R110, T61).
+      className={`flex flex-col gap-2 rounded-2xl bg-card p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${appear}`}
     >
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-semibold">

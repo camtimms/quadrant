@@ -3,10 +3,10 @@
 // "use client" because the button changes the moment it is pressed, before
 // the server has answered, and needs a click handler.
 
-import { type ReactNode, useOptimistic, useTransition } from "react";
+import { type ReactNode, useOptimistic, useState, useTransition } from "react";
 import { setReviewLike } from "@/app/(app)/actions/like";
 import type { Liker } from "@/components/film/RatingCards";
-import { focusRing } from "@/components/ui/styles";
+import { focusRing, pop } from "@/components/ui/styles";
 import { attempt, notify } from "@/lib/notify";
 
 type Props = {
@@ -57,6 +57,9 @@ export function LikeButton({
   beside,
 }: Props) {
   const [pending, startTransition] = useTransition();
+  // Whether the member has pressed it during this visit: the heart pops
+  // only then (R110, T61), not for a review they liked another day.
+  const [pressedHere, setPressedHere] = useState(false);
 
   // What is shown: the real likes, with the viewer's press applied on top
   // until the server's answer arrives.
@@ -75,6 +78,7 @@ export function LikeButton({
 
   function press() {
     const wanted = !likedByViewer;
+    setPressedHere(true);
     startTransition(async () => {
       applyPress(wanted);
       // attempt(): with no signal the call throws, which would otherwise
@@ -100,7 +104,9 @@ export function LikeButton({
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"
-        className="h-4 w-4"
+        // pop: a quick swell as it fills (R110, T61). Taking the like back
+        // and liking again plays it again, since the class comes and goes.
+        className={`h-4 w-4 ${pressedHere && likedByViewer ? pop : ""}`}
         // Filled when liked, an outline when not: shape, not only
         // colour, says which (NFR14).
         fill={likedByViewer ? "currentColor" : "none"}

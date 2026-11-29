@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { formatScore } from "@/components/chart/scale";
+import { appear } from "@/components/ui/styles";
 import { classify, PLACEMENT_LABELS, type Point } from "@/lib/quadrant";
 import { timesWatchedLabel } from "@/lib/rewatch";
 
@@ -75,7 +76,8 @@ export function MyRatingSection({
         {rating && justSaved ? (
           <span
             role="status"
-            className="rounded-full bg-accent px-2 text-sm font-semibold text-on-accent ring-1 ring-accent-outline"
+            // appear: "a rating being saved" (R110, T61).
+            className={`rounded-full bg-accent px-2 text-sm font-semibold text-on-accent ring-1 ring-accent-outline ${appear}`}
           >
             Saved
           </span>

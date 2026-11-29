@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { appear } from "@/components/ui/styles";
 import { PointPanel } from "@/components/chart/PointPanel";
 import type { ChartFilm } from "@/components/chart/QuadrantChart";
 import type { FilmRater } from "@/components/film/RaterLines";
@@ -159,5 +160,14 @@ describe("PointPanel with the arrow keys (R64)", () => {
     fireEvent.keyDown(commando, { key: "ArrowDown" });
 
     expect(document.activeElement).toBe(heat);
+  });
+});
+
+// R110 (T61): the panel fades up into place as it opens, unless the device
+// asks for reduced motion (the class only applies when motion is fine).
+describe("PointPanel opening (R110)", () => {
+  it("appears with the shared opening animation", () => {
+    show([GROUP]);
+    expect(screen.getByRole("region").className).toContain(appear);
   });
 });

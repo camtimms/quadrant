@@ -157,6 +157,28 @@
      use --font-sans for the whole page, so this is all it takes (NFR24). */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* R110 (T61, design 29.7): the small animations inside pages. Each
+     "--animate-NAME" gives Tailwind a class "animate-NAME". They are only
+     ever used as "motion-safe:animate-NAME" (styles.ts), so with reduced
+     motion they never run (E95); accessibility.test.ts checks that. */
+  /* Something opening in place (the chart's film panel, the score editor,
+     "Saved"): fades in while rising 4 px into place. */
+  --animate-appear: appear 180ms ease-out both;
+  /* The like button's heart when pressed: a quick swell and settle. */
+  --animate-pop: pop 150ms ease-out;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes pop {
+    50% {
+      transform: scale(1.25);
+    }
+  }
 }
 
 body {

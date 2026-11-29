@@ -2535,6 +2535,17 @@ owner in GitHub's settings.
   `@media (prefers-reduced-motion: no-preference)`, so reduced motion gets
   none by construction. Rejected: Motion (`motion/react`), about 30 KB for
   what CSS does here; revisit only if a gesture needs it.
+  (Built in T61 as Tailwind animation tokens in `globals.css`'s `@theme`
+  (`--animate-appear`, `--animate-pop`), used only as
+  `motion-safe:animate-…` from `styles.ts`; Tailwind puts them inside
+  `@media (prefers-reduced-motion: no-preference)` (seen in the browser).
+  **appear** on what opens in place: the chart's film panel, the score
+  editor, the delete confirmation, and the "Saved" notes (R110's "a
+  rating being saved"). **pop** on the like heart, only after a press
+  during this visit. Cards and lists arriving with a page are covered by
+  T60's page fade rather than animated again. `accessibility.test.ts`
+  now fails on any animation or moving transition without its
+  reduced-motion switch.)
 - **Save messages:** Sonner `<Toaster>` in the app layout, styled with the
   theme tokens, `aria-live="polite"` (its default). Rating, like, profile
   and picture actions report through one helper `notify.saved()` /

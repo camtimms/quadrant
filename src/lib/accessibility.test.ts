@@ -125,3 +125,44 @@ describe("reduced motion (E95)", () => {
     for (const ms of durations) expect(ms).toBeLessThanOrEqual(330);
   });
 });
+
+// R110, E95 (task T61): every animation inside a page is off with reduced
+// motion. An animation class must either only apply when motion is fine
+// ("motion-safe:animate-…") or come with "motion-reduce:animate-none";
+// anything that moves with a transition must come with
+// "motion-reduce:transition-none".
+describe("animations respect reduced motion (E95)", () => {
+  /** Every quoted or template class string in the components. */
+  // Comments are left out first: they may quote a class name in passing.
+  const classStrings = FILES.flatMap(({ path, text }) =>
+    [
+      ...text
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/(^|\s)\/\/[^\n]*/g, "$1")
+        .matchAll(/(["`])([^"`\n]*?)\1/g),
+    ].map(([, , value]) => ({ path, value })),
+  );
+
+  it("only animates when the device allows motion", () => {
+    const loose = classStrings
+      .filter(({ value }) => /(^|\s)animate-(?!none)/.test(value))
+      .filter(({ value }) => !value.includes("motion-reduce:animate-none"))
+      .map(({ path, value }) => `${path}: ${value.slice(0, 80)}`);
+    expect(loose).toEqual([]);
+  });
+
+  it("only moves things when the device allows motion", () => {
+    const loose = classStrings
+      .filter(({ value }) => /(^|\s)transition-transform\b/.test(value))
+      .filter(({ value }) => !value.includes("motion-reduce:transition-none"))
+      .map(({ path, value }) => `${path}: ${value.slice(0, 80)}`);
+    expect(loose).toEqual([]);
+  });
+
+  it("keeps its own animations under a third of a second (R110)", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const own = [...css.matchAll(/--animate-([\w-]+):[^;]*?(\d+)ms/g)];
+    expect(own.map(([, name]) => name).sort()).toEqual(["appear", "pop"]);
+    for (const [, , ms] of own) expect(Number(ms)).toBeLessThanOrEqual(330);
+  });
+});

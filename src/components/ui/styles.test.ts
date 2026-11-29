@@ -21,7 +21,15 @@ const INTERACTIVE = [
 describe("shared styles", () => {
   it("exports the styles the design names", () => {
     expect(Object.keys(styles).sort()).toEqual(
-      [...INTERACTIVE, "card", "errorText", "focusRing", "mutedText"].sort(),
+      [
+        ...INTERACTIVE,
+        "appear",
+        "card",
+        "errorText",
+        "focusRing",
+        "mutedText",
+        "pop",
+      ].sort(),
     );
   });
 
@@ -76,5 +84,16 @@ describe("shared styles", () => {
   it("writes errors in the theme's danger colour", () => {
     expect(styles.errorText).toContain("text-danger");
     expect(styles.buttonDanger).toContain("text-danger");
+  });
+});
+
+// R110, E95 (task T61): the small animations inside pages.
+describe("animations (R110)", () => {
+  it("has a short appear for things that open in place", () => {
+    expect(styles.appear).toBe("motion-safe:animate-appear");
+  });
+
+  it("has a pop for the like button's heart", () => {
+    expect(styles.pop).toBe("motion-safe:animate-pop");
   });
 });

@@ -5,7 +5,7 @@
 
 import { useActionState, useState } from "react";
 import { deleteRatingWithMessages } from "@/components/rating/ratingActions";
-import { buttonDanger, buttonSecondary } from "@/components/ui/styles";
+import { appear, buttonDanger, buttonSecondary } from "@/components/ui/styles";
 import type { DeleteRatingState } from "@/lib/validation/rating";
 
 type Props = {
@@ -52,7 +52,8 @@ export function DeleteRatingButton({
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-3 rounded-xl border border-danger p-3"
+      // appear: fades up into place as it opens (R110, T61).
+      className={`flex flex-col gap-3 rounded-xl border border-danger p-3 ${appear}`}
     >
       <input type="hidden" name="title_id" value={titleId} />
       <p className="text-sm">
