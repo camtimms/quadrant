@@ -4,12 +4,8 @@
 // once and is now being asked to confirm.
 
 import { useActionState, useState } from "react";
-import { deleteRating } from "@/app/(app)/actions/rating";
-import {
-  buttonDanger,
-  buttonSecondary,
-  errorText,
-} from "@/components/ui/styles";
+import { deleteRatingWithMessages } from "@/components/rating/ratingActions";
+import { buttonDanger, buttonSecondary } from "@/components/ui/styles";
 import type { DeleteRatingState } from "@/lib/validation/rating";
 
 type Props = {
@@ -35,10 +31,11 @@ export function DeleteRatingButton({
   earlierViewings = 0,
 }: Props) {
   const [confirming, setConfirming] = useState(false);
-  const [state, formAction, isPending] = useActionState<
-    DeleteRatingState,
-    FormData
-  >(deleteRating, { status: "idle" });
+  // The state is not shown here: the messages say whether it worked (T59).
+  const [, formAction, isPending] = useActionState<DeleteRatingState, FormData>(
+    deleteRatingWithMessages,
+    { status: "idle" },
+  );
 
   if (!confirming) {
     return (
@@ -87,11 +84,7 @@ export function DeleteRatingButton({
           Cancel
         </button>
       </div>
-      {state.status === "error" ? (
-        <p role="alert" className={errorText}>
-          {state.message}
-        </p>
-      ) : null}
+      {/* Whether it worked is said in a short message (R111, T59). */}
     </form>
   );
 }

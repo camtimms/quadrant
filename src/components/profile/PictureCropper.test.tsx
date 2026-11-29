@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const savePicture = vi.hoisted(() => vi.fn());
 vi.mock("@/app/(app)/actions/picture", () => ({ savePicture }));
+// The short messages (R111): recorded instead of drawn.
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 
 import { PictureCropper } from "@/components/profile/PictureCropper";
 
@@ -112,6 +115,11 @@ describe("PictureCropper", () => {
     const file = sent.get("picture") as Blob;
     expect(file.type).toBe("image/jpeg");
     expect(onDone).toHaveBeenCalled();
+    // R111 (T59)
+    expect(toast.success).toHaveBeenCalledWith(
+      "Picture saved",
+      expect.anything(),
+    );
   });
 
   // E66
@@ -126,9 +134,29 @@ describe("PictureCropper", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Save picture" })),
     );
-    expect(screen.getByRole("alert").textContent).toBe(
+    // R111 (T59): said in a short message.
+    expect(toast.error).toHaveBeenCalledWith(
       "That picture couldn't be saved. Please try again.",
+      expect.anything(),
     );
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  // E92 (T59): no signal. It used to stay on "Saving…" for ever.
+  it("says so and lets the member try again when the save never arrived", async () => {
+    savePicture.mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const onDone = vi.fn();
+    render(<PictureCropper onDone={onDone} />);
+    await choosePhoto();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Save picture" })),
+    );
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/^Couldn't save/),
+      expect.anything(),
+    );
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Save picture" })).toBeTruthy();
   });
 });

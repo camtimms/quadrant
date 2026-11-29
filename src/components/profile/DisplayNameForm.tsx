@@ -9,6 +9,7 @@ import { removePicture } from "@/app/(app)/actions/picture";
 import { saveDisplayName } from "@/app/(app)/actions/profile";
 import { Avatar } from "@/components/Avatar";
 import { PictureCropper } from "@/components/profile/PictureCropper";
+import { attempt, notify } from "@/lib/notify";
 import {
   buttonMain,
   buttonSecondary,
@@ -21,6 +22,7 @@ import {
   DISPLAY_NAME_MAX_LENGTH,
   type DisplayNameFormState,
   type PictureChoice,
+  pictureChoiceFrom,
 } from "@/lib/validation/profile";
 
 type Props = {
@@ -54,7 +56,7 @@ export function DisplayNameForm({
   const [state, formAction, isPending] = useActionState<
     DisplayNameFormState,
     FormData
-  >(saveDisplayName, {});
+  >(saveWithMessages, {});
 
   // The choice is followed here so the preview changes the moment another
   // is picked, before anything is saved.
@@ -63,7 +65,6 @@ export function DisplayNameForm({
   );
   const [cropping, setCropping] = useState(false);
   const [removing, startRemoving] = useTransition();
-  const [problem, setProblem] = useState<string | null>(null);
 
   const previewUrl =
     chosen === "google"
@@ -173,10 +174,17 @@ export function DisplayNameForm({
                     disabled={removing}
                     onClick={() =>
                       startRemoving(async () => {
-                        setProblem(null);
-                        const result = await removePicture();
-                        if (result.status === "error")
-                          setProblem(result.message);
+                        // R111, E92 (T59): said in a short message, and a
+                        // call that never arrives does not break the page.
+                        const result = await attempt(
+                          () => removePicture(),
+                          (message) => ({ status: "error" as const, message }),
+                        );
+                        if (result.status === "error") {
+                          notify.failed(result.message);
+                        } else {
+                          notify.saved("Picture removed");
+                        }
                       })
                     }
                     className={`${buttonSecondary} text-sm`}
@@ -209,11 +217,6 @@ export function DisplayNameForm({
         </p>
       </fieldset>
 
-      {problem ? (
-        <p role="alert" className={errorText}>
-          {problem}
-        </p>
-      ) : null}
       {state.message ? (
         // role="alert" makes screen readers announce the problem (NFR15).
         <p role="alert" className={errorText}>
@@ -224,5 +227,28 @@ export function DisplayNameForm({
         {isPending ? "Saving…" : submitLabel}
       </button>
     </form>
+  );
+}
+
+/**
+ * The name save, made safe against a lost connection (E92, T59). The
+ * server's own messages are about the name and stay beside the field; a
+ * save that never reached the server is said in a short message (R111),
+ * and what was typed and chosen is handed back so the form keeps it.
+ */
+async function saveWithMessages(
+  previous: DisplayNameFormState,
+  formData: FormData,
+): Promise<DisplayNameFormState> {
+  return attempt(
+    () => saveDisplayName(previous, formData),
+    (message) => {
+      notify.failed(message);
+      const value = formData.get("display_name");
+      return {
+        value: typeof value === "string" ? value : undefined,
+        pictureChoice: pictureChoiceFrom(formData),
+      };
+    },
   );
 }

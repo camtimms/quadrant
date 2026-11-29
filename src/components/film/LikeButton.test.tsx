@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const setReviewLike = vi.hoisted(() => vi.fn());
 vi.mock("@/app/(app)/actions/like", () => ({ setReviewLike }));
+// The short messages (R111): recorded instead of drawn.
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 
 import { LikeButton } from "@/components/film/LikeButton";
 
@@ -115,8 +118,27 @@ describe("LikeButton", () => {
 
     expect(button().getAttribute("aria-pressed")).toBe("false");
     expect(button().textContent).toContain("1");
-    expect(screen.getByRole("alert").textContent).toBe(
+    // R111 (T59): said in a short message, not a line under the button.
+    expect(toast.error).toHaveBeenCalledWith(
       "That like couldn't be saved. Please try again.",
+      expect.anything(),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  // E92 (T59): with no signal the call throws; the button still goes back,
+  // and the page is not replaced by the error page.
+  it("goes back and says so when the like never reached the server", async () => {
+    setReviewLike.mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    show({ likes: [PRIYA] });
+
+    await act(async () => fireEvent.click(button()));
+
+    expect(button().getAttribute("aria-pressed")).toBe("false");
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/^Couldn't save/),
+      expect.anything(),
     );
   });
 

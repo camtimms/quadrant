@@ -3,10 +3,11 @@
 // "use client" because the button changes the moment it is pressed, before
 // the server has answered, and needs a click handler.
 
-import { type ReactNode, useOptimistic, useState, useTransition } from "react";
+import { type ReactNode, useOptimistic, useTransition } from "react";
 import { setReviewLike } from "@/app/(app)/actions/like";
 import type { Liker } from "@/components/film/RatingCards";
 import { focusRing } from "@/components/ui/styles";
+import { attempt, notify } from "@/lib/notify";
 
 type Props = {
   /** The rating whose review this is (what a like points at). */
@@ -44,7 +45,8 @@ const PRESSED = `${BASE} bg-accent font-semibold text-on-accent ring-1 ring-acce
  * Pressing it changes the button at once (React's useOptimistic) and asks
  * the server to save the like. The server then redraws the page with the
  * database's own answer. If saving fails, the optimistic change simply
- * falls away when the attempt ends, and a message says so (E53).
+ * falls away when the attempt ends, and a short message says so (E53,
+ * R111). That includes a like that never reached the server (E92).
  */
 export function LikeButton({
   ratingId,
@@ -55,7 +57,6 @@ export function LikeButton({
   beside,
 }: Props) {
   const [pending, startTransition] = useTransition();
-  const [problem, setProblem] = useState<string | null>(null);
 
   // What is shown: the real likes, with the viewer's press applied on top
   // until the server's answer arrives.
@@ -74,11 +75,15 @@ export function LikeButton({
 
   function press() {
     const wanted = !likedByViewer;
-    setProblem(null);
     startTransition(async () => {
       applyPress(wanted);
-      const result = await setReviewLike(ratingId, wanted);
-      if (result.status === "error") setProblem(result.message);
+      // attempt(): with no signal the call throws, which would otherwise
+      // swap the whole page for the error page (T59).
+      const result = await attempt(
+        () => setReviewLike(ratingId, wanted),
+        (message) => ({ status: "error" as const, message }),
+      );
+      if (result.status === "error") notify.failed(result.message);
     });
   }
 
@@ -125,11 +130,6 @@ export function LikeButton({
       {shown.length > 0 ? (
         <p className="text-sm text-ink-muted">
           Liked by {namesOf(shown, viewer)}
-        </p>
-      ) : null}
-      {problem ? (
-        <p role="alert" className="text-sm text-danger">
-          {problem}
         </p>
       ) : null}
     </div>

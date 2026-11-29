@@ -3,6 +3,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { Toaster } from "@/components/ui/Toaster";
 import { NO_INDEX, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/themeChoice";
 import "./globals.css";
@@ -66,6 +67,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SpeedInsights />
         {/* Lets the app open with no signal (R104, T62). Draws nothing. */}
         <ServiceWorker />
+        {/* The short "saved" / "couldn't save" messages (R111, T59). */}
+        <Toaster />
       </body>
     </html>
   );

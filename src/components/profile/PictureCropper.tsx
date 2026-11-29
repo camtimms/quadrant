@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { savePicture } from "@/app/(app)/actions/picture";
+import { attempt, notify } from "@/lib/notify";
 import { buttonMain, buttonSecondary, focusRing } from "@/components/ui/styles";
 import {
   clampOffset,
@@ -110,10 +111,21 @@ export function PictureCropper({ onDone, onCancel }: Props) {
     }
     const form = new FormData();
     form.set("picture", blob, "avatar.jpg");
-    const result = await savePicture(form);
+    // attempt(): with no signal the call throws, and this used to stay on
+    // "Saving…" for ever (T59).
+    const result = await attempt(
+      () => savePicture(form),
+      (message) => ({ status: "error" as const, message }),
+    );
     setSaving(false);
-    if (result.status === "error") setProblem(result.message);
-    else onDone();
+    // R111: said in a short message either way. The cropper stays open
+    // after a failure, so the member can simply try again.
+    if (result.status === "error") {
+      notify.failed(result.message);
+    } else {
+      notify.saved("Picture saved");
+      onDone();
+    }
   }
 
   const scale = photo ? (VIEW / Math.min(photo.width, photo.height)) * zoom : 1;

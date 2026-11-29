@@ -3,7 +3,7 @@
 // "use client" because it opens and closes, and its sliders react to input.
 
 import { useActionState, useState } from "react";
-import { saveRating } from "@/app/(app)/actions/rating";
+import { saveRatingWithMessages } from "@/components/rating/ratingActions";
 import { Spinner } from "@/components/Spinner";
 import { PlacementPreview } from "@/components/rating/PlacementPreview";
 import { ScoreSlider } from "@/components/rating/ScoreSlider";
@@ -84,7 +84,7 @@ function OpenEditor({
   const [state, formAction, isPending] = useActionState<
     RatingFormState,
     FormData
-  >(saveRating, { status: "idle" });
+  >(saveRatingWithMessages, { status: "idle" });
 
   return (
     <form
@@ -124,7 +124,9 @@ function OpenEditor({
 
       <PlacementPreview quality={quality} enjoyment={enjoyment} />
 
-      {state.status === "error" ? (
+      {state.status === "error" && state.field ? (
+        // Only a problem with one score is shown here; any other failure
+        // is said in a short message instead (R111, T59).
         <p role="alert" className={errorText}>
           {state.message}
         </p>

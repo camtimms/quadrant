@@ -11,9 +11,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The real actions run on the server; the form only needs stand-ins.
 const removePicture = vi.hoisted(() => vi.fn());
-vi.mock("@/app/(app)/actions/profile", () => ({
-  saveDisplayName: vi.fn(async () => ({})),
-}));
+const saveDisplayName = vi.hoisted(() => vi.fn());
+vi.mock("@/app/(app)/actions/profile", () => ({ saveDisplayName }));
+// The short messages (R111): recorded instead of drawn.
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 vi.mock("@/app/(app)/actions/picture", () => ({
   savePicture: vi.fn(),
   removePicture,
@@ -23,8 +25,11 @@ import { DisplayNameForm } from "@/components/profile/DisplayNameForm";
 
 afterEach(cleanup);
 beforeEach(() => {
+  vi.clearAllMocks();
   removePicture.mockReset();
   removePicture.mockResolvedValue({ status: "ok" });
+  saveDisplayName.mockReset();
+  saveDisplayName.mockResolvedValue({});
 });
 
 const GOOGLE = "https://lh3.googleusercontent.com/a/abc123=s96-c";
@@ -116,6 +121,47 @@ describe("DisplayNameForm: the picture choice (R79)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Remove" })),
     );
     expect(removePicture).toHaveBeenCalled();
+    // R111 (T59)
+    expect(toast.success).toHaveBeenCalledWith(
+      "Picture removed",
+      expect.anything(),
+    );
+  });
+
+  it("says so in a message if the picture could not be removed", async () => {
+    removePicture.mockResolvedValue({
+      status: "error",
+      message: "That picture couldn't be removed. Please try again.",
+    });
+    renderForm({ ownPicture: OWN, pictureChoice: "upload" });
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Remove" })),
+    );
+    expect(toast.error).toHaveBeenCalledWith(
+      "That picture couldn't be removed. Please try again.",
+      expect.anything(),
+    );
+  });
+
+  // E92 (T59): the save never reached the server; the typed name stays.
+  it("keeps the typed name when the save never reached the server", async () => {
+    saveDisplayName.mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    renderForm({ initialName: "Cam" });
+    const name = screen.getByLabelText("Display name") as HTMLInputElement;
+    fireEvent.change(name, { target: { value: "Cameron" } });
+
+    await act(async () => {
+      fireEvent.submit(name.closest("form")!);
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/^Couldn't save/),
+      expect.anything(),
+    );
+    expect(
+      (screen.getByLabelText("Display name") as HTMLInputElement).value,
+    ).toBe("Cameron");
   });
 
   it("still has the display name field", () => {

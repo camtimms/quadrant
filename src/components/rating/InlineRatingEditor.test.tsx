@@ -22,6 +22,9 @@ const actions = vi.hoisted(() => ({
   deleteRating: vi.fn(),
 }));
 vi.mock("@/app/(app)/actions/rating", () => actions);
+// The short messages (R111): recorded instead of drawn.
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 
 const FILM: ListFilm = {
   tmdbId: 10999,
@@ -164,7 +167,7 @@ describe("InlineRatingEditor (R51)", () => {
     expect(enjoyment().value).toBe("5");
   });
 
-  it("shows the reason, and keeps the chosen scores, if the save fails", async () => {
+  it("gives the reason in a message, and keeps the chosen scores, if the save fails", async () => {
     actions.saveRating.mockResolvedValue({
       status: "error",
       message: "Your session expired. Sign in again to save.",
@@ -177,8 +180,28 @@ describe("InlineRatingEditor (R51)", () => {
 
     await pressSave();
 
-    expect(screen.getByRole("alert").textContent).toContain(
-      "Your session expired",
+    expect(toast.error).toHaveBeenCalledWith(
+      "Your session expired. Sign in again to save.",
+      expect.anything(),
+    );
+    expect(quality().value).toBe("8");
+    expect(enjoyment().value).toBe("7");
+  });
+
+  // E92 (T59): no signal; the editor stays open with the chosen scores.
+  it("says so when the save never reached the server", async () => {
+    actions.saveRating.mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<InlineRatingEditor film={FILM} returnTo="/" />);
+    open();
+    setSlider(quality(), 8);
+    setSlider(enjoyment(), 7);
+
+    await pressSave();
+
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/^Couldn't save/),
+      expect.anything(),
     );
     expect(quality().value).toBe("8");
     expect(enjoyment().value).toBe("7");

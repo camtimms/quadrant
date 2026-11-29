@@ -28,6 +28,9 @@ const actions = vi.hoisted(() => ({
     vi.fn<(previous: unknown, data: FormData) => Promise<DeleteRatingState>>(),
 }));
 vi.mock("@/app/(app)/actions/rating", () => actions);
+// The short messages (R111): recorded instead of drawn.
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 
 const quality = () =>
   screen.getByRole("slider", { name: /quality/i }) as HTMLInputElement;
@@ -294,7 +297,9 @@ describe("RatingForm", () => {
 
   describe("when a save fails", () => {
     // E19: whatever went wrong, the typing is still there.
-    it("shows an error and keeps the typed review and scores", async () => {
+    // R111 (T59): a failure that is not about one field is a short
+    // message, not a line on the page.
+    it("says why in a message and keeps the typed review and scores", async () => {
       actions.saveRating.mockResolvedValue({
         status: "error",
         message: "Your session expired. Sign in again to save.",
@@ -307,15 +312,60 @@ describe("RatingForm", () => {
 
       await save();
 
-      expect(screen.getByRole("alert").textContent).toContain(
-        "Your session expired",
+      expect(toast.error).toHaveBeenCalledWith(
+        "Your session expired. Sign in again to save.",
+        expect.anything(),
       );
+      expect(screen.queryByRole("alert")).toBeNull();
       expect(review().value).toBe("A long review.");
       expect(quality().value).toBe("8");
       expect(enjoyment().value).toBe("3");
     });
 
     // NFR15: the field at fault is marked for screen readers.
+    // E92 (T59): no signal. The call throws instead of answering; the page
+    // must not be swapped for the error page, and nothing typed is lost.
+    it("says so when the phone is offline, and keeps everything typed", async () => {
+      actions.saveRating.mockRejectedValue(new TypeError("Failed to fetch"));
+      const online = vi
+        .spyOn(navigator, "onLine", "get")
+        .mockReturnValue(false);
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      render(<RatingForm tmdbId={10999} initialRating={null} />);
+      setSlider(quality(), 8);
+      setSlider(enjoyment(), 3);
+      fireEvent.change(review(), { target: { value: "Kept safe." } });
+
+      await save();
+
+      expect(toast.error).toHaveBeenCalledWith(
+        "Couldn't save — you're offline",
+        expect.anything(),
+      );
+      expect(review().value).toBe("Kept safe.");
+      expect(quality().value).toBe("8");
+      expect(screen.getByRole("button", { name: /save/i })).toBeTruthy();
+      online.mockRestore();
+    });
+
+    // A message about one field stays beside the form, where it is needed.
+    it("shows a field's problem on the page, not as a message", async () => {
+      actions.saveRating.mockResolvedValue({
+        status: "error",
+        field: "review",
+        message: "Reviews can be up to 500 characters. Yours is 501.",
+        values: { quality: "5", enjoyment: "5", review: "x" },
+      });
+      render(<RatingForm tmdbId={10999} initialRating={null} />);
+      fireEvent.click(quality());
+      fireEvent.click(enjoyment());
+
+      await save();
+
+      expect(screen.getByRole("alert").textContent).toContain("500 characters");
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
     it("marks the field the error is about", async () => {
       actions.saveRating.mockResolvedValue({
         status: "error",
@@ -395,7 +445,14 @@ describe("DeleteRatingButton (R21)", () => {
     ).toEqual({ title_id: "42" });
   });
 
-  it("shows the reason if the delete fails", async () => {
+  const confirmDelete = () =>
+    act(async () => {
+      fireEvent.submit(
+        screen.getByRole("button", { name: "Yes, delete" }).closest("form")!,
+      );
+    });
+
+  it("gives the reason in a message if the delete fails", async () => {
     actions.deleteRating.mockResolvedValue({
       status: "error",
       message: "That couldn't be deleted. Please try again.",
@@ -403,14 +460,41 @@ describe("DeleteRatingButton (R21)", () => {
     render(<DeleteRatingButton titleId={42} filmTitle="Commando" />);
     fireEvent.click(deleteButton());
 
-    await act(async () => {
-      fireEvent.submit(
-        screen.getByRole("button", { name: "Yes, delete" }).closest("form")!,
-      );
-    });
+    await confirmDelete();
 
-    expect(screen.getByRole("alert").textContent).toContain(
-      "couldn't be deleted",
+    expect(toast.error).toHaveBeenCalledWith(
+      "That couldn't be deleted. Please try again.",
+      expect.anything(),
     );
+  });
+
+  // R111 (T59): the rating vanishes from the page, and a message says why.
+  it("says the rating was deleted", async () => {
+    actions.deleteRating.mockResolvedValue({ status: "deleted" });
+    render(<DeleteRatingButton titleId={42} filmTitle="Commando" />);
+    fireEvent.click(deleteButton());
+
+    await confirmDelete();
+
+    expect(toast.success).toHaveBeenCalledWith(
+      "Rating deleted",
+      expect.anything(),
+    );
+  });
+
+  it("says so if the delete never reached the server", async () => {
+    actions.deleteRating.mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<DeleteRatingButton titleId={42} filmTitle="Commando" />);
+    fireEvent.click(deleteButton());
+
+    await confirmDelete();
+
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/^Couldn't delete/),
+      expect.anything(),
+    );
+    // Still asking: nothing was deleted.
+    expect(screen.getByRole("button", { name: "Yes, delete" })).toBeTruthy();
   });
 });

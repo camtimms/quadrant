@@ -5,7 +5,7 @@
 // itself is a Server Action and still happens on the server.
 
 import { useActionState, useRef, useState, type FormEvent } from "react";
-import { saveRating } from "@/app/(app)/actions/rating";
+import { saveRatingWithMessages } from "@/components/rating/ratingActions";
 import { PlacementPreview } from "@/components/rating/PlacementPreview";
 import { ScoreSlider } from "@/components/rating/ScoreSlider";
 import { buttonMain, errorText, textField } from "@/components/ui/styles";
@@ -105,7 +105,7 @@ export function RatingForm({ tmdbId, initialRating, rewatch = false }: Props) {
   const [state, formAction, isPending] = useActionState<
     RatingFormState,
     FormData
-  >(saveRating, { status: "idle" });
+  >(saveRatingWithMessages, { status: "idle" });
 
   const errorField = state.status === "error" ? state.field : undefined;
   const reviewLength = characterCount(review);
@@ -179,7 +179,9 @@ export function RatingForm({ tmdbId, initialRating, rewatch = false }: Props) {
         <p role="alert" className={errorText}>
           {missingMessage}
         </p>
-      ) : state.status === "error" ? (
+      ) : state.status === "error" && state.field ? (
+        // Only a problem with one field is shown here; any other failure
+        // is said in a short message instead (R111, T59).
         <p role="alert" className={errorText}>
           {state.message}
         </p>

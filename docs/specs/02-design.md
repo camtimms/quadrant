@@ -2530,6 +2530,20 @@ owner in GitHub's settings.
   theme tokens, `aria-live="polite"` (its default). Rating, like, profile
   and picture actions report through one helper `notify.saved()` /
   `notify.failed()`, replacing their status lines where those duplicate it.
+  (Built in T59. **Rule:** a message about one field stays beside it;
+  everything else is a short message. Saved messages stay 4 s, failures
+  8 s with a close button. **E92:** a server action with no connection
+  *throws* rather than answering, which sent the member to the error page
+  and lost the form; `attempt()` in `src/lib/notify.ts` turns that into
+  an ordinary failed answer ("Couldn't save — you're offline" / "— try
+  again"), passing Next.js's own redirect signal through with
+  `unstable_rethrow`. Used by the rating forms (`ratingActions.ts`), the
+  like button, the picture cropper and the name form. **No "Rating saved"
+  message:** a rating save already lands on a page that says where the
+  film went (R23). The name form's own messages are about the name, so
+  they stay beside the field. Sonner 2.0.8, coloured through its
+  `--normal-*` variables from the theme tokens, at the bottom above the
+  phone's home bar.)
 
 ### 29.8 The installed app and offline copy (R104–R107, E89–E92, E94)
 
