@@ -5,6 +5,7 @@ import { getCurrentMember } from "@/lib/auth/member";
 import { Nav } from "@/components/Nav";
 import { PageTransition } from "@/components/PageTransition";
 import { SignOutForm } from "@/components/SignOutForm";
+import { SwipeNav } from "@/components/SwipeNav";
 import { SiteLogo } from "@/components/SiteLogo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { focusRing, mutedText } from "@/components/ui/styles";
@@ -58,6 +59,10 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       >
         {/* The page under the header fades in when the address changes
             (R110, T60); the header itself stays still. */}
+        {/* Swipe between My films, Friends' films and Search (R114, T65).
+            Draws nothing; inside this Suspense because it reads the
+            address, as PageTransition does. */}
+        <SwipeNav />
         <PageTransition>
           <MembersOnly>{children}</MembersOnly>
         </PageTransition>

@@ -660,3 +660,16 @@ describe("QuadrantChart", () => {
     });
   });
 });
+
+// R114 (T65): a sideways drag on the chart pans or zooms it; it must never
+// count as a swipe to another page.
+describe("QuadrantChart and swiping (R114)", () => {
+  it("marks its drawing area as a no-swipe zone", () => {
+    const { container } = render(
+      <QuadrantChart films={[film(10999, "Commando", 3, 9)]} />,
+    );
+    expect(
+      container.querySelector("[data-zoom-layer]")!.closest("[data-no-swipe]"),
+    ).not.toBeNull();
+  });
+});

@@ -2632,6 +2632,36 @@ owner in GitHub's settings.
   name lives in `key.ts`, and a test checks `public/sw.js` uses the same
   name.
 
+### 29.10 Swiping between the main pages (R114, E96, E97; task T65)
+
+- **The rule** (`src/lib/swipe.ts`, pure, unit tested): the header's order
+  is My films (`/`), Friends' films (`/friends`), Search (`/search`).
+  A swipe counts only when it starts on one of those three exact
+  addresses (E96), travels at least 60 px sideways, at least twice as far
+  sideways as up or down (E97: a scroll stays a scroll), takes under
+  600 ms, and uses one finger. Left goes to the next page, right to the
+  previous; nothing past either end (⚑ no wrap-round). The page's query
+  (a filter) is not carried over.
+- **Where it may not start:** inside anything marked
+  `data-no-swipe` (the chart, the picture cropper), a slider or other
+  input, or any element that scrolls sideways itself. Checked by walking
+  up from the touched element (`startsSwipeOn` in `src/lib/swipe.ts`,
+  tested with a pretend browser).
+- **The listener** (`src/components/SwipeNav.tsx`, in the app layout):
+  passive `touchstart` and `touchend` listeners on the document; it
+  never stops scrolling, so it costs nothing when the touch is not a
+  swipe. A swipe calls `router.push(target, { transitionTypes:
+  ["swipe-next"] })` (or `"swipe-back"`). Offline it loads the page in
+  full instead, like `OfflineLinks` (R105).
+- **The slide:** `PageTransition` maps those types to `slide-next` and
+  `slide-back` (the old page leaves towards the side swiped to, the new
+  one comes in from the other side, 60 px with a fade, under a third of a
+  second); any other move keeps the plain fade. Reduced motion: the
+  existing rule switches every view-transition animation off (E95).
+- **Rejected:** a gesture library (react-swipeable, Motion's drag), since
+  the rule is a few comparisons; and a page that follows the finger as it
+  drags, which would mean drawing the next page before it has loaded.
+
 ### 29.9 Not yet verified (checked in the task that needs it)
 
 | #   | Assumption |

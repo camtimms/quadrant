@@ -506,7 +506,12 @@ export function QuadrantChart({
           clips whatever the zoom pushes outside it. */}
       {/* The chart sits on a card (design 17.5); rounded-2xl with
           overflow-hidden rounds the zoomed drawing too. */}
-      <div className="relative mx-auto aspect-square w-full max-w-xl overflow-hidden rounded-2xl bg-card">
+      <div
+        // data-no-swipe: a sideways drag here pans or zooms the chart; it
+        // must not move to another page (R114, T65).
+        data-no-swipe
+        className="relative mx-auto aspect-square w-full max-w-xl overflow-hidden rounded-2xl bg-card"
+      >
         <div
           data-zoom-layer
           // origin-top-left: enlarge from the top-left corner, which is what

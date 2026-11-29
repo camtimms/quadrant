@@ -160,3 +160,16 @@ describe("PictureCropper", () => {
     expect(screen.getByRole("button", { name: "Save picture" })).toBeTruthy();
   });
 });
+
+// R114 (T65): dragging the photo moves it; it must never count as a swipe.
+describe("PictureCropper and swiping (R114)", () => {
+  it("marks the photo circle as a no-swipe zone", async () => {
+    render(<PictureCropper onDone={vi.fn()} />);
+    await choosePhoto();
+    expect(
+      screen
+        .getByRole("group", { name: /move the photo/i })
+        .closest("[data-no-swipe]"),
+    ).not.toBeNull();
+  });
+});

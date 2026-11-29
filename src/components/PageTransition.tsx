@@ -30,11 +30,20 @@ export function PageTransition({ children }: { children: ReactNode }) {
   return (
     <ViewTransition
       key={pathname}
-      enter="page-fade"
-      exit="page-fade"
+      // A swipe (R114, T65) tags its move "swipe-next" or "swipe-back", and
+      // the page slides that way; every other move keeps the plain fade.
+      enter={MOVES}
+      exit={MOVES}
       default="none"
     >
       {children}
     </ViewTransition>
   );
 }
+
+/** Which animation (a class in globals.css) each kind of move gets. */
+const MOVES = {
+  "swipe-next": "slide-next",
+  "swipe-back": "slide-back",
+  default: "page-fade",
+};

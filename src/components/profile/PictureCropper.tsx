@@ -149,6 +149,8 @@ export function PictureCropper({ onDone, onCancel }: Props) {
           <div
             role="group"
             aria-label="Move the photo within the circle with the arrow keys"
+            // A drag here moves the photo, never to another page (T65).
+            data-no-swipe
             tabIndex={0}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}

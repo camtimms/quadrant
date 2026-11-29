@@ -223,6 +223,51 @@ body {
 ::view-transition {
   pointer-events: none;
 }
+/* R114 (T65, design 29.10): after a swipe the page slides the way the
+   finger went. Swiping left ("next") sends the old page out to the left
+   and brings the new one in from the right; swiping right, the reverse.
+   60 px with a fade is enough to show direction without asking the eye to
+   follow something across the whole screen. */
+::view-transition-old(.slide-next) {
+  animation:
+    120ms ease-in both page-fade-out,
+    240ms ease-in-out both slide-to-left;
+}
+::view-transition-new(.slide-next) {
+  animation:
+    200ms ease-out 60ms both page-fade-in,
+    240ms ease-in-out both slide-from-right;
+}
+::view-transition-old(.slide-back) {
+  animation:
+    120ms ease-in both page-fade-out,
+    240ms ease-in-out both slide-to-right;
+}
+::view-transition-new(.slide-back) {
+  animation:
+    200ms ease-out 60ms both page-fade-in,
+    240ms ease-in-out both slide-from-left;
+}
+@keyframes slide-to-left {
+  to {
+    translate: -60px;
+  }
+}
+@keyframes slide-from-right {
+  from {
+    translate: 60px;
+  }
+}
+@keyframes slide-to-right {
+  to {
+    translate: 60px;
+  }
+}
+@keyframes slide-from-left {
+  from {
+    translate: -60px;
+  }
+}
 @keyframes page-fade-out {
   to {
     opacity: 0;
