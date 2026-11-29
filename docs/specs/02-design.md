@@ -2670,4 +2670,4 @@ owner in GitHub's settings.
 | V11 | **Settled in T54:** plain `"use cache"` is per-instance memory and rarely reused on Vercel; `"use cache: remote"` uses Vercel's Runtime Cache. `after()` is allowed in Server Components without cookies or headers inside it (bundled `after.md`). ~~`"use cache"` works for `fetch` to TMDB in this setup, and `after()` is allowed in the film page (T54)~~ |
 | V12 | `<ViewTransition>` is available in this React build without an experimental flag (T60) |
 | V13 | Sentry's current Next.js 16 setup files and option names (T57) |
-| V14 | iOS Safari keeps `localStorage` and the service worker for an installed app across restarts (T63, on the owner's phone) |
+| V14 | **Settled 2026-11-29:** the owner's installed app kept the offline copy and the service worker across a restart (T63 phone check). ~~iOS Safari keeps `localStorage` and the service worker for an installed app across restarts~~ |
