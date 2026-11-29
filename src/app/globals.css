@@ -179,3 +179,45 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
 }
+
+/* R110 (T60, design 29.7): the fade between pages. PageTransition.tsx
+   marks the page under the header with the class "page-fade" when the
+   address changes; the browser takes a picture of the old page and the new
+   one, and these animate between them. The old page fades out quickly so
+   it does not compete with the new one, which fades in just after. */
+::view-transition-old(.page-fade) {
+  animation: 120ms ease-out both page-fade-out;
+}
+::view-transition-new(.page-fade) {
+  animation: 200ms ease-out 60ms both page-fade-in;
+}
+/* Everything else (the header) is the "root" picture: it barely changes,
+   so it simply keeps pace with the page. */
+::view-transition-group(root) {
+  animation-duration: 200ms;
+}
+/* While a fade runs, the browser lays its pictures over the page; this
+   lets taps go through to the real page instead of being lost. */
+::view-transition {
+  pointer-events: none;
+}
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* E95: when the device asks for reduced motion, no page-change animation
+   plays; the page simply changes at once (checked by accessibility.test). */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

@@ -99,3 +99,29 @@ describe("source accessibility rules", () => {
     expect(missing).toEqual([]);
   });
 });
+
+// R110, E95 (task T60): with reduced motion, page changes happen at once.
+// The fade between pages is the browser's View Transitions API, styled in
+// globals.css; this checks that file switches every such animation off.
+describe("reduced motion (E95)", () => {
+  const css = readFileSync("src/app/globals.css", "utf8");
+
+  it("turns off every page-change animation when asked to", () => {
+    const reduced = css.match(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/,
+    );
+    expect(reduced).not.toBeNull();
+    for (const part of ["group", "old", "new"]) {
+      expect(reduced![1]).toContain(`::view-transition-${part}(*)`);
+    }
+    expect(reduced![1]).toMatch(/animation:\s*none\s*!important/);
+  });
+
+  it("keeps every page-change animation under a third of a second (R110)", () => {
+    const durations = [
+      ...css.matchAll(/::view-transition[^{]*\{[^}]*?(\d+)ms/g),
+    ].map(([, ms]) => Number(ms));
+    expect(durations.length).toBeGreaterThan(0);
+    for (const ms of durations) expect(ms).toBeLessThanOrEqual(330);
+  });
+});

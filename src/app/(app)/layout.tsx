@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { signOut } from "@/app/(app)/actions/auth";
 import { getCurrentMember } from "@/lib/auth/member";
 import { Nav } from "@/components/Nav";
+import { PageTransition } from "@/components/PageTransition";
 import { SiteLogo } from "@/components/SiteLogo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { focusRing, mutedText, pill } from "@/components/ui/styles";
@@ -58,7 +59,11 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <Suspense
         fallback={<p className={`p-6 text-sm ${mutedText}`}>Loading…</p>}
       >
-        <MembersOnly>{children}</MembersOnly>
+        {/* The page under the header fades in when the address changes
+            (R110, T60); the header itself stays still. */}
+        <PageTransition>
+          <MembersOnly>{children}</MembersOnly>
+        </PageTransition>
       </Suspense>
     </>
   );

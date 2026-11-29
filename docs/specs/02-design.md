@@ -2519,7 +2519,16 @@ owner in GitHub's settings.
 - **Between pages:** React's `<ViewTransition>` (bundled
   `view-transitions.md`), a 200 ms cross-fade for every page, and the
   poster morphing from a list into the film page by a shared name
-  (`poster-<tmdbId>`).
+  (`poster-<tmdbId>`). (Built in T60 as `src/components/PageTransition.tsx`
+  in the app layout, under the header: `<ViewTransition key={pathname}
+  enter exit="page-fade" default="none">`, so only a new address fades
+  (old page out in 120 ms, new in over 200 ms); a filter, sort or the
+  redraw after a save keeps the key and does not. Rejected: a
+  `transitionTypes` tag on every `<Link>` (20-odd files). **The poster
+  morph was dropped:** a shared name only pairs when the destination draws
+  in the same commit as the tap, and the film page shows its loading
+  skeleton first (it needs the database), so the poster would never move.
+  Revisit if the film page ever draws its poster without waiting.)
 - **Inside pages:** CSS only, through shared classes in
   `src/components/ui/styles.ts` (`appear`: 180 ms fade and 4 px rise;
   `pop`: 150 ms scale for the like), all under
