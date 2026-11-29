@@ -16,6 +16,22 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     open-pull-requests-limit: 5
+    ignore:
+      # Node's type definitions follow Node itself: the app runs on Node 22
+      # (package.json "engines", Vercel), and definitions for a newer Node
+      # would let code use features that are not there. Move them up only
+      # when Node itself is moved up.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Held back on 2026-11-29 until the tools around them catch up. Remove
+      # each block when its condition is met (DECISIONS.md):
+      # TypeScript 7: until typescript-eslint supports it (8.72 refuses it).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # ESLint 10: until eslint-config-next's plugins (import, jsx-a11y,
+      # react) support it; jsx-a11y is the accessibility check.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
 
   # The versions of actions/checkout and actions/setup-node in ci.yml.
   - package-ecosystem: github-actions
