@@ -2475,8 +2475,25 @@ nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
 `Content-Security-Policy: frame-ancestors 'none'` (enforced), and a fuller
 `Content-Security-Policy-Report-Only` (self, Supabase, TMDB images, Google
 avatars, Sentry) following the bundled `content-security-policy.md` guide.
-The theme's inline script gets a hash. Enforcing the full policy is a later
-task, once a week of reports is clean.
+Enforcing the full policy is a later task, once a week of reports is clean.
+
+(Built in T56, with two changes. **No hash for the theme script:** without
+per-visit nonces, Next.js's own inline scripts need `'unsafe-inline'`, and
+browsers that understand hashes ignore `'unsafe-inline'` as soon as any
+hash is listed, so a hash would block Next.js itself. Nonces were rejected
+because they force every page to be rendered per visit, losing the
+prebuilt shell that `cacheComponents` gives. **Reports go to the browser
+console only** until Sentry (T57) can collect them; `tests/e2e/csp.spec.ts`
+walks the main pages and fails on any report, and was seen failing when
+TMDB was taken out of `img-src`. The policy, in `src/lib/securityHeaders.ts`:
+`default-src 'self'`; `script-src 'self' 'unsafe-inline'` (plus
+`'unsafe-eval'` under `next dev`); `style-src 'self' 'unsafe-inline'`;
+`img-src 'self' data: blob: https://image.tmdb.org
+https://*.googleusercontent.com`; `font-src`, `connect-src`, `worker-src`,
+`manifest-src` `'self'`; `form-action 'self' <Supabase URL>
+https://accounts.google.com` (the sign-in redirects); `object-src 'none'`;
+`base-uri 'self'`; `frame-ancestors 'none'`. `connect-src` needs no
+Supabase: the browser never talks to it directly.)
 
 ### 29.5 Error tracking (NFR30)
 
