@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { PICTURE_BUCKET } from "@/lib/picture";
 import { createClient } from "@/lib/supabase/server";
@@ -98,6 +99,9 @@ export async function saveDisplayName(
     console.error("Could not store the member's picture.", pictureError);
   }
 
+  // R108 (T55): throw away pages the phone kept from the last minute, so
+  // the new name shows everywhere at once, not only on the next page.
+  refresh();
   // redirect() works by throwing a special signal, so it must stay outside
   // any try/catch and be the last thing the action does.
   redirect("/");

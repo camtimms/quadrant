@@ -13,11 +13,13 @@ const mocks = vi.hoisted(() => ({
   /** The member's files in the picture bucket (E69: is there an upload?). */
   files: [] as { name: string }[],
   redirect: vi.fn<(url: string) => never>(),
+  refresh: vi.fn(),
   /** Every database call, in the order it was made. */
   calls: [] as string[],
 }));
 
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getClaims: mocks.claims },
@@ -61,6 +63,21 @@ beforeEach(() => {
 });
 
 describe("saveDisplayName", () => {
+  // R108 (T55): the new name shows everywhere at once, not only after the
+  // phone's kept copies of other pages run out.
+  it("clears the phone's kept pages before redirecting", async () => {
+    const order: string[] = [];
+    mocks.refresh.mockImplementation(() => order.push("refreshed"));
+    mocks.redirect.mockImplementation(() => {
+      order.push("redirected");
+      return undefined as never;
+    });
+
+    await saveDisplayName({}, form({ display_name: "Cam", ...GOOGLE }));
+
+    expect(order).toEqual(["refreshed", "redirected"]);
+  });
+
   it("saves the name and the picture choice under the signed-in member's id", async () => {
     await saveDisplayName({}, form({ display_name: "  Cam  ", ...GOOGLE }));
 

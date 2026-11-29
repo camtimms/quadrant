@@ -195,6 +195,21 @@ describe("saveRating", () => {
       expect(order).toEqual(["saved", "redirected"]);
     });
 
+    // R108 (T55): the phone keeps pages for a minute; the save must tell it
+    // to throw them away, before the redirect (which ends the action).
+    it("clears the phone's kept pages before redirecting", async () => {
+      const order: string[] = [];
+      mocks.refresh.mockImplementation(() => order.push("refreshed"));
+      mocks.redirect.mockImplementation(() => {
+        order.push("redirected");
+        throw new Error("NEXT_REDIRECT");
+      });
+
+      await savedAndRedirected();
+
+      expect(order).toEqual(["refreshed", "redirected"]);
+    });
+
     // E14: 0 is a score, not "nothing".
     it("accepts 0 and 10", async () => {
       await savedAndRedirected({ quality: "0", enjoyment: "10" });

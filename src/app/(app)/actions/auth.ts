@@ -3,6 +3,7 @@
 // "use server" marks every function exported from this file as a Server
 // Action: it runs on the server, but a form in the browser can call it.
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/auth/paths";
 import { getPublicEnv } from "@/lib/env";
@@ -42,5 +43,10 @@ export async function signOut() {
   // scope "local" ends the session on this device only, which is what R8
   // asks for; the member stays signed in on their other devices.
   await supabase.auth.signOut({ scope: "local" });
+  // R108 (T55): the phone keeps pages loaded in the last minute. Next.js
+  // already drops them when the sign-in cookie is removed; this says so
+  // outright, so someone handed the phone next cannot go "back" into the
+  // member's pages.
+  refresh();
   redirect("/login");
 }

@@ -189,6 +189,11 @@ export async function saveRating(
     "http://placeholder",
   );
   destination.searchParams.set("rated", String(tmdbId));
+  // R108 (T55): the phone keeps pages it loaded in the last minute. Without
+  // this, going back to Friends' films or the film page would show the copy
+  // from before the save (seen in tests/e2e/freshness.spec.ts). refresh()
+  // tells the phone to throw those copies away.
+  refresh();
   redirect(destination.pathname + destination.search);
 }
 

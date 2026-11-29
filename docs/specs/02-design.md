@@ -2452,8 +2452,15 @@ and use a golden butter accent `#efd15e` with the ink edge (ink on it
    still fetched while the page waits, since the page would show a gap.
 4. **One-minute freshness (R108):** client router cache
    `experimental.staleTimes.dynamic = 60`, so going back to a page within a
-   minute reuses what the phone already has. Server Actions already call
-   `refresh()`, which clears it, so a member's own change shows at once.
+   minute reuses what the phone already has. Every Server Action that
+   saves calls `refresh()`, which clears it, so a member's own change shows
+   at once. (Corrected in T55: the design said they all already did, but
+   `saveRating` and `saveDisplayName` ended in `redirect()` alone, and the
+   new end-to-end test showed a saved rating missing from a Friends' films
+   page visited just before. `refresh()` is now called before the
+   redirect in both, and in `signOut`. `revalidatePath("/", "layout")`
+   would also clear the phone's copies, but it throws away the server's
+   cached TMDB details on every save too.)
    Rejected for now: `"use cache: private"`, which cannot sit under
    `connection()` (`src/lib/supabase/server.ts:37`) and needs a larger
    rework; revisit if measurements say so.
