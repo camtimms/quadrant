@@ -1,4 +1,4 @@
-import { SNAPSHOT_KEY } from "@/lib/offline/key";
+import { POSTER_CACHE, SNAPSHOT_KEY } from "@/lib/offline/key";
 import type { Snapshot } from "@/lib/offline/snapshot";
 
 /**
@@ -37,5 +37,23 @@ export function clearSnapshot(): void {
     localStorage.removeItem(SNAPSHOT_KEY);
   } catch {
     // Nothing stored, or storage blocked: nothing to remove.
+  }
+}
+
+/**
+ * Remove everything this phone keeps for the member (R107, E91, T64): the
+ * offline copy and the posters the service worker saved. Called when they
+ * sign out, and again on the sign-in page in case signing out was cut
+ * short.
+ */
+export async function clearOfflineData(): Promise<void> {
+  clearSnapshot();
+  try {
+    // "caches" is missing in old browsers and some private modes.
+    if (typeof caches !== "undefined" && caches) {
+      await caches.delete(POSTER_CACHE);
+    }
+  } catch {
+    // Not allowed here: there is nothing kept to remove.
   }
 }

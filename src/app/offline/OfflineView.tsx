@@ -19,6 +19,7 @@ import {
   savedAtLabel,
   type SnapshotFilm,
 } from "@/lib/offline/snapshot";
+import { onlineOnlyMessage } from "@/lib/offline/messages";
 import { loadSnapshotText } from "@/lib/offline/storage";
 import { classify, PLACEMENT_LABELS } from "@/lib/quadrant";
 import { TryAgain } from "./TryAgain";
@@ -56,16 +57,14 @@ export function OfflineView() {
     );
   }
   if (view.kind === "online-only" || !snapshot) {
+    // R106 (T64): which part of the app this is, and that it comes back.
+    const message = onlineOnlyMessage(pathname);
     return (
       <Message showWayBack>
-        <p>
-          This page needs a connection. Check your signal or Wi-Fi, then try
-          again.
-        </p>
-        <p className={mutedText}>
-          Friends&apos; films, search and rating only work online. Your own
-          films are still here.
-        </p>
+        <p className="font-medium">{message.needs}</p>
+        <p>{message.back}</p>
+        {message.note ? <p className={mutedText}>{message.note}</p> : null}
+        <p className={mutedText}>Your own films are still here.</p>
       </Message>
     );
   }

@@ -2621,6 +2621,16 @@ owner in GitHub's settings.
   as a report under the T56 policy once Zod reached the browser. The
   offline view has no filters and no editing; uploaded pictures show as
   the member's initial offline (they are not kept on the phone).
+- **Built in T64.** `src/lib/offline/messages.ts`: the offline page names
+  what needs a connection ("Friends' films need a connection.") and that
+  it comes back by itself; a film not in the copy adds why (E90). Search
+  says "You're offline" instead of "unavailable" when `navigator.onLine`
+  is false. `clearOfflineData()` removes the copy and the
+  `quadrant-posters` cache; the sign-out button starts it, and the sign-in
+  page runs it again on arrival (`ClearOfflineData`), since deleting a
+  cache is not instant and the page may move on first. The poster store's
+  name lives in `key.ts`, and a test checks `public/sw.js` uses the same
+  name.
 
 ### 29.9 Not yet verified (checked in the task that needs it)
 

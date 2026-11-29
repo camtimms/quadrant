@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { POSTER_CACHE } from "./key";
 import { buildSnapshot, readSnapshot, SNAPSHOT_KEY } from "./snapshot";
-import { clearSnapshot, loadSnapshotText, saveSnapshot } from "./storage";
+import {
+  clearOfflineData,
+  clearSnapshot,
+  loadSnapshotText,
+  saveSnapshot,
+} from "./storage";
 
 const loadSnapshot = () => readSnapshot(loadSnapshotText());
 
@@ -44,5 +51,35 @@ describe("offline copy storage", () => {
     });
     expect(() => saveSnapshot(COPY)).not.toThrow();
     expect(loadSnapshot()).toBeNull();
+  });
+});
+
+// R107, E91 (task T64): signing out also removes the posters the service
+// worker kept (public/sw.js), which say which films were looked at.
+describe("clearOfflineData (R107)", () => {
+  it("removes the copy and the kept posters", async () => {
+    const remove = vi.fn(async () => true);
+    vi.stubGlobal("caches", { delete: remove });
+    saveSnapshot(COPY);
+
+    await clearOfflineData();
+
+    expect(loadSnapshot()).toBeNull();
+    expect(remove).toHaveBeenCalledWith(POSTER_CACHE);
+    vi.unstubAllGlobals();
+  });
+
+  it("still removes the copy where the browser keeps no caches", async () => {
+    vi.stubGlobal("caches", undefined);
+    saveSnapshot(COPY);
+    await expect(clearOfflineData()).resolves.toBeUndefined();
+    expect(loadSnapshot()).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  // The worker names the poster store itself; the two names must match.
+  it("uses the same poster store name as the service worker", () => {
+    const worker = readFileSync("public/sw.js", "utf8");
+    expect(worker).toContain(`const POSTER_CACHE = "${POSTER_CACHE}";`);
   });
 });

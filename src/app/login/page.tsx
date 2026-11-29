@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { signInWithGoogle } from "@/app/(app)/actions/auth";
 import { loginErrorMessage } from "@/lib/auth/errors";
 import { safeNextPath } from "@/lib/auth/paths";
+import { ClearOfflineData } from "@/components/offline/ClearOfflineData";
 import { SiteLogo } from "@/components/SiteLogo";
 import { buttonMain, card, errorText, mutedText } from "@/components/ui/styles";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
@@ -15,6 +16,9 @@ type LoginPageProps = PageProps<"/login">;
 export default function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-4 sm:p-6">
+      {/* Removes anything a signed-out member left on this phone (R107,
+          T64), in case signing out was cut short. Draws nothing. */}
+      <ClearOfflineData />
       <div className={`${card} flex flex-col gap-6 p-6`}>
         <div className="flex flex-col gap-2">
           <h1 className="flex items-center gap-3 text-3xl font-semibold">

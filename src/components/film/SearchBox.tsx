@@ -43,6 +43,7 @@ type SearchState =
   | { status: "loading" }
   | { status: "results"; query: string; films: TmdbFilm[] }
   | { status: "unavailable" } // R12
+  | { status: "offline" } // R106: the phone has no connection
   | { status: "signed-out" }; // the session ended while the page was open
 
 type Props = {
@@ -106,6 +107,9 @@ export function SearchBox({ initialQuery = "" }: Props) {
     } catch {
       // A cancelled request also lands here; that is not a failure.
       if (controller.signal.aborted) return null;
+      // The request never arrived. navigator.onLine is false when the
+      // phone knows it has no network (R106, T64).
+      if (navigator.onLine === false) return { status: "offline" };
       return { status: "unavailable" };
     }
   }
@@ -214,6 +218,12 @@ export function SearchBox({ initialQuery = "" }: Props) {
       </p>
 
       {/* role="alert" is the more urgent version, for problems (NFR15). */}
+      {state.status === "offline" ? (
+        <p role="alert" className={errorText}>
+          You&apos;re offline. Search will work again as soon as you&apos;re
+          back online.
+        </p>
+      ) : null}
       {state.status === "unavailable" ? (
         <p role="alert" className={errorText}>
           Search is unavailable right now. Try again in a moment.

@@ -35,4 +35,18 @@ describe("SignOutForm (R107)", () => {
     expect(localStorage.getItem(SNAPSHOT_KEY)).toBeNull();
     expect(signOut).toHaveBeenCalled();
   });
+
+  // T64: and the posters the phone kept.
+  it("also removes the kept posters", async () => {
+    const remove = vi.fn(async () => true);
+    vi.stubGlobal("caches", { delete: remove });
+    render(<SignOutForm />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    });
+
+    expect(remove).toHaveBeenCalledWith("quadrant-posters");
+    vi.unstubAllGlobals();
+  });
 });

@@ -243,6 +243,24 @@ describe("SearchBox", () => {
       );
     });
 
+    // R106 (T64): with no signal, say so rather than "unavailable".
+    it("says the phone is offline when there is no connection", async () => {
+      fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+      const online = vi
+        .spyOn(navigator, "onLine", "get")
+        .mockReturnValue(false);
+      render(<SearchBox />);
+
+      type("commando");
+      submit();
+      await wait(0);
+
+      expect(screen.getByRole("alert").textContent).toBe(
+        "You're offline. Search will work again as soon as you're back online.",
+      );
+      online.mockRestore();
+    });
+
     it("offers a sign-in link when the session has ended", async () => {
       apiAnswers({ error: "signed-out" }, 401);
       render(<SearchBox />);

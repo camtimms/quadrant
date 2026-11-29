@@ -103,10 +103,28 @@ describe("OfflineView", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "You're offline" }),
     ).toBeTruthy();
-    expect(screen.getByText(/This page needs a connection/)).toBeTruthy();
+    // R106 (T64): names the part of the app, and says it comes back.
+    expect(screen.getByText("Friends' films need a connection.")).toBeTruthy();
+    expect(
+      screen.getByText("It will work again as soon as you're back online."),
+    ).toBeTruthy();
     // A way back to what does work.
     expect(
       screen.getByRole("link", { name: /My films/ }).getAttribute("href"),
     ).toBe("/");
+  });
+
+  // E90 (T64): a film rated after the copy was saved.
+  it("explains why a film is not in the copy", async () => {
+    saveSnapshot(COPY);
+    await showAt("/film/603");
+    expect(
+      screen.getByText("This film's page needs a connection."),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Only films you had rated when you were last online are kept on this phone.",
+      ),
+    ).toBeTruthy();
   });
 });

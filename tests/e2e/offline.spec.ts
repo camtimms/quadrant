@@ -58,7 +58,9 @@ test("My films and an own film page still open with no connection", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "You're offline",
   );
-  await expect(page.getByText(/This page needs a connection/)).toBeVisible();
+  await expect(
+    page.getByText("Friends' films need a connection."),
+  ).toBeVisible();
 
   await context.setOffline(false);
 });
