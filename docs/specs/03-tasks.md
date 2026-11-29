@@ -182,6 +182,9 @@ Implements: `02-design.md` (approved). Section numbers like "§3.5" refer to tha
 - [x] **T29h: Film page button on the recent-ratings feed** — R113 (owner's report 2026-11-28) · `src/components/film/RecentRatings.tsx` + test · test written first: every entry, with or without a review, has a "Film page for <title>" link to the film. Manual: Friends' films on the phone · S
   - *Done 2026-11-28.* Each feed entry now ends with a row of buttons: the like button (only where there is a review, R69) and the same "Film page" button as a film list row. Why it was missing: the feed (T29e, design 22) was designed with the poster and title as its only links to the film, while film lists got the button in T29c; nothing required the two to match. Two existing tests looked for the title link with a pattern that now also matched "Film page for Heat" and were tightened to the exact title. 1 new test, seen failing first.
 
+- [x] **T29i: Film page button always beside the like button in the feed** — R113 (owner's report 2026-11-29) · `src/components/film/LikeButton.tsx`, `RecentRatings.tsx` + test · test written first: the like button and the "Film page" button share one row that does not wrap, with the "Liked by …" names outside it. Manual: Friends' films on the phone · S
+  - *Done 2026-11-29.* Why it moved about: the two sat in a wrapping row, and the like button's block also held the "Liked by …" names beneath it, so long names made that block wide enough to push "Film page" onto the next line. The like button now takes an optional `beside` element drawn on its own line, with the names under both. 1 new test, seen failing first.
+
 - [x] **T29g: Dots merge less when zoomed in** — R31, R53 (design 7) · `src/lib/quadrant/cluster.ts` + test (`zoomedMergeDistance`), `src/components/chart/QuadrantChart.tsx` + test · tests written first: 0.5 at no zoom, 0.3 at the quadrant zoom, 0 stays 0; two averages 0.4 apart share a dot on the whole chart and get one each when zoomed. Manual: zoom into a quadrant on Friends' films on a phone · S
   - The owner's request, 2026-11-17: "after zoom in … the spacing the dots are placed together can be relaxed as the quadrant now takes up more of the screen."
   - *Done 2026-11-17: the owner confirmed it on their phone.* `zoomedMergeDistance(mergeWithin, scale)` divides the distance by the zoom and rounds to a tenth; the chart works out its zoom first and groups with that (0.3 on a zoomed Friends' films chart). 5 new tests, seen failing first; all 1,512 unit tests pass.
@@ -359,7 +362,7 @@ Every requirement appears in at least one task.
 | R94–R96          | T46                       |
 | R98–R101         | T48                       |
 | R102             | T49                       |
-| R113             | T29h                      |
+| R113             | T29h, T29i                |
 | R114             | T65                       |
 | R103             | T50, T58                  |
 | R104–R107        | T62, T63, T64             |

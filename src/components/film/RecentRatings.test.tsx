@@ -53,6 +53,27 @@ describe("RecentRatings", () => {
     expect(buttons[0].getAttribute("href")).toBe("/film/949");
   });
 
+  // T29i: the Film page button sits on the like button's own line, however
+  // long the "Liked by …" names under it are. jsdom draws no layout, so
+  // this checks the structure that guarantees it: the two buttons share a
+  // row that does not wrap, and the names are outside that row.
+  it("keeps the Film page button beside the like button", () => {
+    show([
+      entry({
+        likes: ["Zoe", "Priya", "Alexandra", "Bartholomew", "Jo"].map(
+          (name) => ({ userId: name, displayName: name }),
+        ),
+      }),
+    ]);
+    const like = screen.getByRole("button", { name: "Like Sam's review" });
+    const filmPage = screen.getByRole("link", { name: "Film page for Heat" });
+    const row = like.parentElement!;
+    expect(filmPage.parentElement).toBe(row);
+    expect(row.className).toMatch(/\bflex\b/);
+    expect(row.className).not.toMatch(/\bflex-wrap\b/);
+    expect(row.textContent).not.toMatch(/Liked by/);
+  });
+
   it("shows who rated which film, their scores and placement", () => {
     show([entry()]);
     const item = within(screen.getByRole("listitem"));

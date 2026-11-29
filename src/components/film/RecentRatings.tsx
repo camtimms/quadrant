@@ -94,22 +94,30 @@ export function RecentRatings({ entries, more, moreHref, viewer }: Props) {
                     {entry.reviewStart}
                   </p>
                 ) : null}
-                {/* The entry's buttons in one row (T29h): the same "Film
-                    page" button as a film list row, on every entry, and
-                    the like button only where there is a review to like
-                    (R69). */}
-                <div className="flex flex-wrap items-start gap-2">
-                  {entry.reviewStart ? (
-                    <LikeButton
-                      ratingId={entry.ratingId}
-                      reviewerName={entry.displayName}
-                      isOwnReview={isViewer}
-                      viewer={viewer}
-                      likes={entry.likes}
-                    />
-                  ) : null}
-                  <FilmPageButton tmdbId={entry.tmdbId} title={entry.title} />
-                </div>
+                {/* The same "Film page" button as a film list row, on
+                    every entry (T29h). Where there is a review to like
+                    (R69) it goes on the like button's own line, so the
+                    "Liked by …" names below can never push it down
+                    (T29i). */}
+                {entry.reviewStart ? (
+                  <LikeButton
+                    ratingId={entry.ratingId}
+                    reviewerName={entry.displayName}
+                    isOwnReview={isViewer}
+                    viewer={viewer}
+                    likes={entry.likes}
+                    beside={
+                      <FilmPageButton
+                        tmdbId={entry.tmdbId}
+                        title={entry.title}
+                      />
+                    }
+                  />
+                ) : (
+                  <div className="self-start">
+                    <FilmPageButton tmdbId={entry.tmdbId} title={entry.title} />
+                  </div>
+                )}
               </div>
             </li>
           );

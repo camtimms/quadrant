@@ -3,7 +3,7 @@
 // "use client" because the button changes the moment it is pressed, before
 // the server has answered, and needs a click handler.
 
-import { useOptimistic, useState, useTransition } from "react";
+import { type ReactNode, useOptimistic, useState, useTransition } from "react";
 import { setReviewLike } from "@/app/(app)/actions/like";
 import type { Liker } from "@/components/film/RatingCards";
 import { focusRing } from "@/components/ui/styles";
@@ -19,6 +19,14 @@ type Props = {
   viewer: Liker;
   /** Who liked the review so far, sorted by name (R70). */
   likes: readonly Liker[];
+  /**
+   * Something to show on the button's own line, to its right, above the
+   * "Liked by …" names (the feed's "Film page" button, T29i). Passed in
+   * here because the names belong under the like button: placed beside
+   * this whole block instead, it would be pushed onto a line of its own
+   * whenever the names were long.
+   */
+  beside?: ReactNode;
 };
 
 // Two looks, written out in full rather than layered over a shared pill, so
@@ -44,6 +52,7 @@ export function LikeButton({
   isOwnReview,
   viewer,
   likes,
+  beside,
 }: Props) {
   const [pending, startTransition] = useTransition();
   const [problem, setProblem] = useState<string | null>(null);
@@ -73,34 +82,46 @@ export function LikeButton({
     });
   }
 
+  const button = (
+    <button
+      type="button"
+      onClick={press}
+      aria-pressed={likedByViewer}
+      aria-label={label}
+      // Pressing again while a save is on its way would only race it.
+      aria-disabled={pending || undefined}
+      className={`self-start ${focusRing} ${likedByViewer ? PRESSED : RESTING}`}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        // Filled when liked, an outline when not: shape, not only
+        // colour, says which (NFR14).
+        fill={likedByViewer ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinejoin="round"
+      >
+        <path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z" />
+      </svg>
+      {shown.length > 0 ? (
+        <span className="tabular-nums">{shown.length}</span>
+      ) : null}
+    </button>
+  );
+
   return (
     <div className="flex flex-col gap-1">
-      <button
-        type="button"
-        onClick={press}
-        aria-pressed={likedByViewer}
-        aria-label={label}
-        // Pressing again while a save is on its way would only race it.
-        aria-disabled={pending || undefined}
-        className={`self-start ${focusRing} ${likedByViewer ? PRESSED : RESTING}`}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          className="h-4 w-4"
-          // Filled when liked, an outline when not: shape, not only
-          // colour, says which (NFR14).
-          fill={likedByViewer ? "currentColor" : "none"}
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinejoin="round"
-        >
-          <path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z" />
-        </svg>
-        {shown.length > 0 ? (
-          <span className="tabular-nums">{shown.length}</span>
-        ) : null}
-      </button>
+      {beside ? (
+        // One line that never wraps: two small pills fit on any phone.
+        <div className="flex items-center gap-2">
+          {button}
+          {beside}
+        </div>
+      ) : (
+        button
+      )}
       {shown.length > 0 ? (
         <p className="text-sm text-ink-muted">
           Liked by {namesOf(shown, viewer)}
