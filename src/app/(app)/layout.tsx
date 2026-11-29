@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { signOut } from "@/app/(app)/actions/auth";
 import { getCurrentMember } from "@/lib/auth/member";
 import { Nav } from "@/components/Nav";
 import { PageTransition } from "@/components/PageTransition";
+import { SignOutForm } from "@/components/SignOutForm";
 import { SiteLogo } from "@/components/SiteLogo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
-import { focusRing, mutedText, pill } from "@/components/ui/styles";
+import { focusRing, mutedText } from "@/components/ui/styles";
 import { SITE_NAME } from "@/lib/site";
 
 /**
@@ -46,11 +46,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             </Suspense>
             {/* Light or dark mode, one tap from every page (R68). */}
             <ThemeSwitch />
-            <form action={signOut}>
-              <button type="submit" className={`${pill} whitespace-nowrap`}>
-                Sign out
-              </button>
-            </form>
+            {/* Also removes the offline copy from the phone (R107, T63). */}
+            <SignOutForm />
           </div>
         </div>
         <Nav />

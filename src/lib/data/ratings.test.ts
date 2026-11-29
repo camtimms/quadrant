@@ -102,6 +102,21 @@ describe("loadMemberFilms", () => {
     expect(mocks.select).not.toContain("review");
   });
 
+  // R105 (T63): My films also saves the offline copy, which shows the
+  // member's own reviews; only it asks for them.
+  it("fetches reviews when asked, for the offline copy", async () => {
+    mocks.result = { data: [row({ review: "Ah-nold." })], error: null };
+    const [film] = await loadMemberFilms(USER_ID, { withReviews: true });
+    expect(mocks.select).toContain("review");
+    expect(film.review).toBe("Ah-nold.");
+  });
+
+  it("reads 'no review' as null", async () => {
+    mocks.result = { data: [row({ review: "" })], error: null };
+    const [film] = await loadMemberFilms(USER_ID, { withReviews: true });
+    expect(film.review).toBeNull();
+  });
+
   // E14
   it("keeps scores of 0", async () => {
     mocks.result = { data: [row({ quality: 0, enjoyment: 0 })], error: null };

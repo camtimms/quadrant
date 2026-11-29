@@ -2604,6 +2604,23 @@ owner in GitHub's settings.
   its values and `notify.failed("You're offline")`. Nothing is queued.
 - **Sign-out (R107, E91):** the sign-out button first clears the snapshot
   and the poster cache, then submits.
+- **Built in T63.** `src/lib/offline/snapshot.ts` (build, read with Zod,
+  `offlineView(pathname, snapshot)`, `savedAtLabel`); the stored shape has
+  scores, not the placement, which is worked out with `classify()` when
+  shown. `storage.ts` (save, read as text, clear; never throws) and
+  `key.ts`, kept apart from the Zod rules so that only the offline page
+  downloads Zod. `loadMemberFilms(userId, { withReviews: true })` on My
+  films only; other pages still leave reviews out. `SaveOfflineCopy`
+  (My films), `OfflineView` (the offline page, via
+  `useSyncExternalStore`), `OfflineLinks` (window click listener in the
+  capture phase, decided by `shouldLoadFully` in `links.ts`) and
+  `SignOutForm` (clears the snapshot; the poster cache is T64's). The
+  worker's `VERSION` went to "2" so phones save the new offline page; it
+  must change again whenever the offline page's code changes. Zod runs
+  with `z.config({ jitless: true })`: its one-off `eval` probe showed up
+  as a report under the T56 policy once Zod reached the browser. The
+  offline view has no filters and no editing; uploaded pictures show as
+  the member's initial offline (they are not kept on the phone).
 
 ### 29.9 Not yet verified (checked in the task that needs it)
 

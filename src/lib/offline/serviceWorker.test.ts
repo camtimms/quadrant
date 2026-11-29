@@ -160,7 +160,7 @@ describe("opening a page", () => {
   });
 
   it("shows the saved offline page when there is no connection (E89)", async () => {
-    const shell = await worker.caches.api.open("quadrant-shell-1");
+    const shell = await worker.caches.api.open("quadrant-shell-2");
     await shell.put("/offline", new Response("offline page"));
     worker.fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
 

@@ -22,6 +22,11 @@ import { classify, PLACEMENT_LABELS } from "@/lib/quadrant";
 export type ListFilm = ChartFilm & {
   /** A timestamp as the database writes it. */
   ratedAt: string;
+  /**
+   * The member's review, only when asked for (My films' offline copy,
+   * T63); null for "no review". The list itself never shows it.
+   */
+  review?: string | null;
 };
 
 type Props = {

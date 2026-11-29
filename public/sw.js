@@ -28,7 +28,8 @@
 
 // Change VERSION to throw away the saved offline page and fixed files and
 // fetch them again (for example if the offline page's design changes a lot).
-const VERSION = "1";
+// "2" (T63): the offline page now shows the member's own films.
+const VERSION = "2";
 const SHELL_CACHE = "quadrant-shell-" + VERSION;
 const POSTER_CACHE = "quadrant-posters";
 const OFFLINE_PAGE = "/offline";

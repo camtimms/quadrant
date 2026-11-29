@@ -19,14 +19,32 @@ import { timed } from "@/lib/timing";
  * ratings.title_id to the titles table and bring those columns back nested
  * inside each row. That is one round trip instead of one per film.
  */
-export async function loadMemberFilms(userId: string): Promise<ListFilm[]> {
+const COLUMNS =
+  "quality, enjoyment, created_at, updated_at, titles (tmdb_id, title, release_year, poster_path)";
+const COLUMNS_WITH_REVIEW =
+  "quality, enjoyment, created_at, updated_at, review, titles (tmdb_id, title, release_year, poster_path)";
+
+export async function loadMemberFilms(
+  userId: string,
+  /**
+   * withReviews: also read the member's reviews. Only My films asks, for
+   * the offline copy it saves on the phone (R105, T63); the chart and list
+   * never show reviews, so other pages leave them out.
+   */
+  { withReviews = false }: { withReviews?: boolean } = {},
+): Promise<ListFilm[]> {
   const supabase = await createClient();
 
   const { data, error } = await timed("myFilms.ratings", () =>
     supabase
       .from("ratings")
+      // Supabase works out each row's type from the exact column text. The
+      // types are taken from the longer list; without reviews the shorter
+      // one is sent, and row.review is then simply missing (and unused).
       .select(
-        "quality, enjoyment, created_at, updated_at, titles (tmdb_id, title, release_year, poster_path)",
+        (withReviews
+          ? COLUMNS_WITH_REVIEW
+          : COLUMNS) as typeof COLUMNS_WITH_REVIEW,
       )
       .eq("user_id", userId)
       // Only the member's current opinion of each film. Older viewings (when
@@ -52,5 +70,11 @@ export async function loadMemberFilms(userId: string): Promise<ListFilm[]> {
     // Stamped by the database on every save. Used only to tell that a
     // rating has just been saved again, never for ordering.
     changedAt: row.updated_at,
+    // "No review" is stored as null; treat empty text the same way.
+    ...(withReviews
+      ? {
+          review: row.review || null,
+        }
+      : {}),
   }));
 }

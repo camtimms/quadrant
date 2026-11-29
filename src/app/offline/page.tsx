@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { SiteLogo } from "@/components/SiteLogo";
-import { card, mutedText } from "@/components/ui/styles";
 import { SITE_NAME } from "@/lib/site";
-import { TryAgain } from "./TryAgain";
+import { OfflineView } from "./OfflineView";
 
 export const metadata: Metadata = { title: `Offline · ${SITE_NAME}` };
 
@@ -12,8 +11,9 @@ export const metadata: Metadata = { title: `Offline · ${SITE_NAME}` };
  *
  * It is saved on the phone when the worker installs, so it must be the same
  * for everyone: fixed text, nothing that depends on who is signed in, and
- * public (src/lib/auth/paths.ts). T63 will add the member's own films, read
- * from the copy kept on their phone.
+ * public (src/lib/auth/paths.ts). What it shows is decided on the phone by
+ * OfflineView (T63): the member's own films from the copy kept there, or a
+ * message.
  */
 export default function OfflinePage() {
   return (
@@ -22,17 +22,7 @@ export default function OfflinePage() {
         <SiteLogo size={28} />
         {SITE_NAME}
       </p>
-      <section className={`${card} flex flex-col gap-3`}>
-        <h1 className="text-2xl font-semibold">You&apos;re offline</h1>
-        <p>
-          This page needs a connection. Check your signal or Wi-Fi, then try
-          again.
-        </p>
-        <p className={mutedText}>
-          Friends&apos; films, search and rating only work online.
-        </p>
-        <TryAgain />
-      </section>
+      <OfflineView />
     </main>
   );
 }

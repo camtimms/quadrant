@@ -3,9 +3,12 @@ import { QuadrantChart } from "@/components/chart/QuadrantChart";
 import { EmptyState } from "@/components/EmptyState";
 import { FilmList } from "@/components/film/FilmList";
 import { FilterChips } from "@/components/film/FilterChips";
+import { SaveOfflineCopy } from "@/components/offline/SaveOfflineCopy";
 import { appear } from "@/components/ui/styles";
 import { getCurrentMember } from "@/lib/auth/member";
 import { loadMemberFilms } from "@/lib/data/ratings";
+import { buildSnapshot } from "@/lib/offline/snapshot";
+import { pictureAddress } from "@/lib/picture";
 import {
   filterFilms,
   filterHref,
@@ -47,11 +50,36 @@ export default async function MyFilmsPage({ searchParams }: PageProps<"/">) {
   const member = await getCurrentMember();
   if (!member?.isMember) return null;
 
-  const films = newestFirst(await loadMemberFilms(member.userId));
+  // withReviews: for the offline copy saved below (R105, T63).
+  const films = newestFirst(
+    await loadMemberFilms(member.userId, { withReviews: true }),
+  );
+  // The copy of the member's own films kept on their phone, so My films
+  // and their film pages still open with no connection (R105). Made here
+  // from what was just loaded; SaveOfflineCopy stores it.
+  const offlineCopy = (
+    <SaveOfflineCopy
+      snapshot={buildSnapshot(
+        {
+          userId: member.userId,
+          displayName: member.displayName ?? member.suggestedName,
+          pictureUrl: pictureAddress({
+            userId: member.userId,
+            source: member.pictureSource,
+            googleUrl: member.googlePicture,
+            version: member.pictureVersion,
+          }),
+        },
+        films.map((film) => ({ ...film, review: film.review ?? null })),
+        new Date(),
+      )}
+    />
+  );
 
   if (films.length === 0) {
     return (
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 p-6">
+        {offlineCopy}
         <h1 className="text-2xl font-semibold">My films</h1>
         <EmptyState />
       </main>
@@ -74,6 +102,7 @@ export default async function MyFilmsPage({ searchParams }: PageProps<"/">) {
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-6">
+      {offlineCopy}
       <h1 className="text-2xl font-semibold">My films</h1>
 
       {justRated ? (
