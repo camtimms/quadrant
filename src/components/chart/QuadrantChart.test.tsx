@@ -278,8 +278,16 @@ describe("QuadrantChart", () => {
       render(<QuadrantChart films={[commando]} />);
       const point = screen.getByRole("button", { name: /Commando/ });
       // 3 on quality, 9 on enjoyment, as percentages of the chart.
-      expect(point.style.left).toBe(`${(chartX(3) / 120) * 100}%`);
-      expect(point.style.top).toBe(`${(chartY(9) / 120) * 100}%`);
+      // As numbers to 3 decimal places: browsers (and jsdom 31) round style
+      // values to about six digits.
+      expect(parseFloat(point.style.left)).toBeCloseTo(
+        (chartX(3) / 120) * 100,
+        3,
+      );
+      expect(parseFloat(point.style.top)).toBeCloseTo(
+        (chartY(9) / 120) * 100,
+        3,
+      );
     });
 
     it("draws just the frame when there are no films", () => {
@@ -449,8 +457,13 @@ describe("QuadrantChart", () => {
       const { container } = render(
         <QuadrantChart films={[heat]} zoomTo={TOP_RIGHT} />,
       );
-      expect(layer(container).style.transform).toBe(
-        zoomTransform(zoomWindow(TOP_RIGHT)),
+      // Each number in the transform, to 3 decimal places (see above).
+      const numbersIn = (text: string) =>
+        (text.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+      expect(numbersIn(layer(container).style.transform)).toEqual(
+        numbersIn(zoomTransform(zoomWindow(TOP_RIGHT))).map((n) =>
+          expect.closeTo(n, 3),
+        ),
       );
       expect(layer(container).style.transform).toMatch(
         /^scale\(.+\) translate/,

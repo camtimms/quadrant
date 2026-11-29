@@ -39,13 +39,17 @@ const pointsIn = (container: HTMLElement, kind: string) =>
   all(container, `[data-point="${kind}"]`);
 
 /** Where a marker has been put, as the CSS left and top it was given. */
+// Positions are compared as numbers to 3 decimal places, not as exact
+// text: browsers (and jsdom from version 31) round style values to about
+// six digits, "33.3333%" rather than "33.33333333333333%". A thousandth of
+// a percent of the chart is far finer than anything that matters.
 const positionOf = (element: HTMLElement) => ({
-  left: element.style.left,
-  top: element.style.top,
+  left: parseFloat(element.style.left),
+  top: parseFloat(element.style.top),
 });
 const at = (quality: number, enjoyment: number) => ({
-  left: toPercent(chartX(quality)),
-  top: toPercent(chartY(enjoyment)),
+  left: expect.closeTo(parseFloat(toPercent(chartX(quality))), 3),
+  top: expect.closeTo(parseFloat(toPercent(chartY(enjoyment))), 3),
 });
 
 describe("SpokeMap", () => {
